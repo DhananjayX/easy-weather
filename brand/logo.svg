@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="DhananjayX">
+  <mask id="x"><path fill="#fff" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path stroke="#000" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></mask>
+  <path fill="#24323e" mask="url(#x)" d="M8 6h42a44 44 0 0 1 0 88H8z"/>
+</svg>
