@@ -94,7 +94,9 @@ nav button[aria-selected=true] .icon [fill="#6fb7e9"] { fill: var(--on-accent); 
 .back { display: inline-block; padding: 12px 0; }
 
 /* Floats over the bottom edge. It never dims or blocks the page, and the page gets room to scroll clear of it. */
-.install { position: fixed; z-index: 1; left: 12px; right: 12px; bottom: 12px; max-width: 420px; margin: 0 auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 6px 24px rgb(0 0 0 / .22); }
+.install { position: fixed; z-index: 1; left: 12px; right: 12px; bottom: 12px; max-width: 420px; margin: 0 auto; padding: 12px 14px; border: 1px solid #e3bf5c; border-radius: 16px; box-shadow: 0 6px 24px rgb(0 0 0 / .28);
+  /* See-through sunny yellow, the same in light and dark mode, so it stands apart from the weather cards. */
+  --ink: #15232f; --accent: #0f5590; --on-accent: #fff; color: var(--ink); background: rgb(255 233 166 / .88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .install .row { display: flex; gap: 10px; margin-top: 10px; }
 .install .choice { flex: 1; margin: 0; padding: 0 12px; }
 .install ol { list-style: decimal; padding-left: 22px; margin-top: 6px; font-size: 15px; }
