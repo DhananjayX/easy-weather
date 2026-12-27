@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.open-meteo.com https://seasonal-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.github.com; img-src 'self' data:">
+<title>Easy Weather</title>
+<meta name="theme-color" content="#eef3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1820" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="update" class="update" hidden>
+  <span id="update-text"></span>
+  <a id="update-link" href="#">Update</a>
+  <button id="update-later" type="button">Later</button>
+</div>
+<header>
+  <button id="place" type="button" class="place" aria-haspopup="dialog"><span id="place-name">Easy Weather</span> <span aria-hidden="true">▾</span></button>
+  <button id="units" type="button" class="units"></button>
+</header>
+<nav id="days" aria-label="Forecast days"></nav>
+<main id="day" role="tabpanel"></main>
+<p id="status" class="status" role="status"></p>
+<footer>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0) <span id="version"></span></footer>
+
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Choose a place" hidden>
+  <div class="sheet-head"><h2>Choose a place</h2><button id="sheet-close" type="button">Close</button></div>
+  <p id="sheet-note" class="note" hidden></p>
+  <input id="search" type="search" placeholder="Search for a city" aria-label="Search for a city" autocomplete="off" enterkeyhint="search">
+  <ul id="results"></ul>
+  <h3>Saved places</h3>
+  <ul id="saved"></ul>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>

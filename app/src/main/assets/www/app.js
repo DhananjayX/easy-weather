@@ -1,0 +1,247 @@
+import * as W from './weather.js';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem('ew.' + key)) ?? fallback; } catch { return fallback; } },
+  set(key, value) { localStorage.setItem('ew.' + key, JSON.stringify(value)); },
+};
+const GPS = { id: 'gps', name: 'Current location', detail: '' };
+const PAGE = 6;                       // days shown at once in the top nav
+const STALE_MS = 15 * 60 * 1000;
+
+let units = store.get('units', 'us');
+let cities = store.get('cities', []);
+let place = store.get('place', GPS);
+let cache = store.get('cache', {});   // place id -> { raw, at }
+let selectedDate = null;              // null means "today"
+let request = 0;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v != null) node.setAttribute(k, v);
+  }
+  node.append(...children);
+  return node;
+}
+
+const CLOUD = '<path fill="#9fb2c4" d="M14 36a8 8 0 0 1 1-16 11 11 0 0 1 21-1 8.5 8.5 0 0 1-1 17z"/>';
+const SUN = '<circle cx="24" cy="24" r="9" fill="#f5a623"/><path stroke="#f5a623" stroke-width="3" stroke-linecap="round" d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/>';
+const MOON = '<path fill="#c9b458" d="M31 6a18 18 0 1 0 11 26A16 16 0 0 1 31 6z"/>';
+const UP = `<g transform="translate(0 -6)">${CLOUD}</g>`;
+const ICONS = {
+  clear: SUN, night: MOON, cloud: CLOUD,
+  partly: `<g transform="translate(14 -3) scale(.72)">${SUN}</g>${CLOUD}`,
+  partlyNight: `<g transform="translate(18 0) scale(.55)">${MOON}</g>${CLOUD}`,
+  fog: `${UP}<path stroke="#9fb2c4" stroke-width="3" stroke-linecap="round" d="M9 36h30M14 42h20"/>`,
+  rain: `${UP}<path stroke="#3b8eea" stroke-width="3" stroke-linecap="round" d="M16 35l-2 7M25 35l-2 7M34 35l-2 7"/>`,
+  snow: `${UP}<g fill="#6fb7e9"><circle cx="15" cy="37" r="2.5"/><circle cx="24" cy="41" r="2.5"/><circle cx="33" cy="37" r="2.5"/></g>`,
+  storm: `${UP}<path fill="#f5a623" d="M25 29l-8 10h6l-2 8 9-11h-6l3-7z"/>`,
+};
+const icon = (code, isDay = true) => drawIcon(W.describe(code)[1], isDay);
+function drawIcon(name, isDay = true) {
+  if (!isDay && name === 'clear') name = 'night';
+  if (!isDay && name === 'partly') name = 'partlyNight';
+  const span = el('span', { class: 'icon', 'aria-hidden': 'true' });
+  span.innerHTML = `<svg viewBox="0 0 48 48" fill="none">${ICONS[name]}</svg>`;  // constants only
+  return span;
+}
+
+function render() {
+  $('place-name').textContent = place.name;
+  $('units').textContent = units === 'us' ? '°F' : '°C';
+  $('units').setAttribute('aria-label', units === 'us' ? 'Fahrenheit. Switch to Celsius' : 'Celsius. Switch to Fahrenheit');
+
+  const saved = cache[place.id];
+  const days = saved ? W.toDays(saved.raw) : [];
+  if (!days.length) { $('days').replaceChildren(); $('day').replaceChildren(); return; }
+  const day = days.find(d => d.date === selectedDate) ?? days[0];
+
+  // The page shown is simply the one holding the selected day; arrows select the first day of the next or previous page.
+  const start = Math.floor(days.indexOf(day) / PAGE) * PAGE;
+  const select = d => { selectedDate = d.isToday ? null : d.date; render(); scrollTo(0, 0); };
+  const arrow = (to, label, sign) => days[to]
+    ? el('button', { type: 'button', class: 'arrow', 'aria-label': label, onclick: () => select(days[to]) }, sign) : '';
+  $('days').replaceChildren(arrow(start - PAGE, 'Earlier days', '‹'),
+    el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Day' }, ...days.slice(start, start + PAGE).map(d => el('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(d === day), 'aria-controls': 'day', onclick: () => select(d),
+    }, el('span', {}, d.isToday ? 'Today' : W.dayName(d.date)),
+    start > 0 ? el('span', { class: 'date' }, W.shortDate(d.date)) : '',
+    d.isOutlook ? drawIcon(W.describeOutlook(d)[1]) : icon(d.code), el('span', {}, W.temp(d.max, units))))),
+    arrow(start + PAGE, 'Later days', '›'));
+
+  // "Now" is only honest while the reading is recent.
+  const cur = saved.raw.current;
+  const showNow = day.isToday && Date.now() - saved.at < 60 * 60 * 1000;
+  const stat = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
+  $('day').replaceChildren(
+    el('section', { class: 'hero' },
+      el('h1', {}, W.dayName(day.date, 'long')),
+      el('div', { class: 'hero-row' },
+        day.isOutlook ? drawIcon(W.describeOutlook(day)[1]) : icon(showNow ? cur.weather_code : day.code, showNow ? cur.is_day === 1 : true),
+        el('div', {},
+          el('p', { class: 'big' }, W.temp(showNow ? cur.temperature_2m : day.max, units)),
+          el('p', { class: 'cond' }, day.isOutlook ? W.describeOutlook(day)[0] : W.describe(showNow ? cur.weather_code : day.code)[0]),
+          showNow ? el('p', { class: 'feels' }, `Feels like ${W.temp(cur.apparent_temperature, units)}`) : '')),
+      el('dl', {},
+        stat('High', W.temp(day.max, units)), stat('Low', W.temp(day.min, units)), stat('Rain', W.percent(day.rain)),
+        stat('Wind', W.speed(day.wind, units)), stat('Sunrise', W.clock(day.sunrise, true)), stat('Sunset', W.clock(day.sunset, true)))),
+    ...(day.isOutlook ? [
+      el('h2', {}, 'Long-range estimate'),
+      el('p', { class: 'outlook' }, `This far ahead, expect a general trend rather than an exact forecast. The high will most likely be between ${W.temp(day.maxLow, units)} and ${W.temp(day.maxHigh, units)}. Hourly details appear about two weeks before the day.`),
+    ] : [el('h2', {}, 'Hour by hour'), el('ol', { class: 'hours' }, ...day.hours.map(h => el('li', {},
+      el('span', { class: 'time' }, W.clock(h.time)), icon(h.code, h.isDay),
+      el('span', { class: 'desc' }, W.describe(h.code)[0],
+        el('small', {}, `Rain ${W.percent(h.rain)} · Wind ${W.speed(h.wind, units)}`)),
+      el('span', { class: 'temp' }, W.temp(h.temp, units)))))]));
+}
+
+function setStatus(text, retry = false) {
+  $('status').replaceChildren(text, ...(retry ? [' ', el('button', { type: 'button', onclick: () => refresh() }, 'Try again')] : []));
+}
+function updatedAt(at) {
+  return new Date(at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+function gpsPosition() {
+  return new Promise((ok, fail) => navigator.geolocation.getCurrentPosition(
+    // Two decimals is about 1 km: enough for weather, and avoids sending an exact position.
+    p => ok({ lat: p.coords.latitude.toFixed(2), lon: p.coords.longitude.toFixed(2) }), fail,
+    { timeout: 20000, maximumAge: 10 * 60 * 1000 }));
+}
+
+async function refresh() {
+  const mine = ++request, target = place;
+  render();
+  setStatus(cache[target.id] ? 'Updating…' : 'Loading forecast…');
+  let step = 'location';
+  try {
+    const at = target.id === 'gps' ? await gpsPosition() : target;
+    step = 'forecast';
+    const raw = await W.fetchForecast(at.lat, at.lon);
+    raw.outlook ??= cache[target.id]?.raw.outlook ?? null;
+    cache[target.id] = { raw, at: Date.now() };
+    store.set('cache', cache);
+    if (mine !== request) return;
+    render();
+    setStatus(`Updated ${updatedAt(cache[target.id].at)}`);
+  } catch (err) {
+    if (mine !== request) return;
+    const old = cache[target.id];
+    const why = step === 'location' ? "Couldn't get your location." : "Couldn't reach the weather service.";
+    setStatus(old ? `${why} Showing the forecast from ${updatedAt(old.at)}.` : why, true);
+    if (step === 'location' && !old) {
+      openSheet(err.code === 1 ? 'Location is turned off for this app. Search for your city instead.'
+        : "Couldn't get your location. Search for your city instead.");
+    }
+  }
+}
+
+function choose(next) {
+  place = next;
+  selectedDate = null;
+  store.set('place', place);
+  if (place.id !== 'gps' && !cities.some(c => c.id === place.id)) { cities.push(place); store.set('cities', cities); }
+  closeSheet();
+  refresh();
+}
+function removeCity(city) {
+  cities = cities.filter(c => c.id !== city.id);
+  store.set('cities', cities);
+  delete cache[city.id];
+  store.set('cache', cache);
+  if (place.id === city.id) { place = GPS; selectedDate = null; store.set('place', place); refresh(); }
+  renderSaved();
+}
+const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place.id ? 'true' : null, onclick: () => choose(p) },
+  p.name, p.detail ? el('small', {}, p.detail) : '');
+function renderSaved() {
+  $('saved').replaceChildren(el('li', {}, placeButton(GPS)), ...cities.map(c => el('li', {}, placeButton(c),
+    el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${c.name}`, onclick: () => removeCity(c) }, 'Remove'))));
+}
+
+// The sheet adds a history entry so Android's back button closes it.
+function openSheet(note = '') {
+  $('sheet-note').textContent = note;
+  $('sheet-note').hidden = !note;
+  renderSaved();
+  if (!$('sheet').hidden) return;
+  $('search').value = '';
+  $('results').replaceChildren();
+  $('sheet').hidden = false;
+  document.body.classList.add('locked');
+  history.pushState({ sheet: true }, '');
+}
+function hideSheet() {
+  $('sheet').hidden = true;
+  document.body.classList.remove('locked');
+}
+function closeSheet() {
+  if ($('sheet').hidden) return;
+  hideSheet();
+  if (history.state?.sheet) history.back();
+}
+
+let searchTimer, searchId = 0;
+function onSearch() {
+  clearTimeout(searchTimer);
+  const text = $('search').value.trim(), mine = ++searchId;
+  if (text.length < 2) { $('results').replaceChildren(); return; }
+  searchTimer = setTimeout(async () => {
+    let items;
+    try {
+      const found = await W.searchCities(text);
+      items = found.length ? found.map(c => el('li', {}, placeButton(c))) : [el('li', { class: 'note' }, `No places found for “${text}”.`)];
+    } catch {
+      items = [el('li', { class: 'note' }, "Couldn't search. Check your connection and try again.")];
+    }
+    if (mine === searchId) $('results').replaceChildren(...items);
+  }, 300);
+}
+
+// The Android wrapper passes the installed version and GitHub repo in the URL. In a browser both are absent.
+async function checkForUpdate() {
+  const params = new URLSearchParams(location.search);
+  const version = params.get('v'), repo = params.get('repo');
+  if (version) $('version').textContent = `· v${version}`;
+  if (!version || !repo) return;
+  try {
+    const rel = await W.getJson(`https://api.github.com/repos/${repo}/releases/latest`);
+    const apk = rel.assets.find(a => a.name.endsWith('.apk'));
+    if (!apk || !W.isNewer(rel.tag_name, version)) return;
+    $('update-text').textContent = `Version ${rel.tag_name.replace(/^v/, '')} is ready`;
+    $('update-link').href = apk.browser_download_url;
+    $('update').hidden = false;
+  } catch { /* An update check must never get in the way of the weather. */ }
+}
+
+$('units').addEventListener('click', () => { units = units === 'us' ? 'metric' : 'us'; store.set('units', units); render(); });
+$('place').addEventListener('click', () => openSheet());
+$('sheet-close').addEventListener('click', closeSheet);
+$('search').addEventListener('input', onSearch);
+$('update-later').addEventListener('click', () => { $('update').hidden = true; });
+addEventListener('popstate', hideSheet);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (Date.now() - (cache[place.id]?.at ?? 0) > STALE_MS) refresh(); else render();
+});
+
+refresh();
+checkForUpdate();
+setUpOffline();
+
+// Installed web app only. Skipped on localhost so edits show on reload (add ?sw to test it), and inside the Android wrapper.
+async function setUpOffline() {
+  const local = ['localhost', '127.0.0.1', 'appassets.androidplatform.net'].includes(location.hostname);
+  if (!('serviceWorker' in navigator) || (local && !new URLSearchParams(location.search).has('sw'))) return;
+  const hadApp = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // A new version is ready. Don't interrupt someone picking a city; they'll get it next time.
+    if (hadApp && $('sheet').hidden) location.reload();
+  });
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  } catch { /* The app still works online without it. */ }
+}

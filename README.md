@@ -1,0 +1,47 @@
+# Easy Weather
+
+A small, ad-free weather app for Android and iPhone: hour by hour for 16 days, then daily estimates up to 30 days.
+Forecasts come from [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key).
+
+## Try it on this computer
+    scripts/dev.sh
+Open http://localhost:8080 in Chrome. Edit the files in `app/src/main/assets/www` and reload.
+
+## Publish an update
+Commit your changes, then `git push`. GitHub publishes them in a minute or two, and each phone
+picks them up the next time the app is opened with a connection.
+
+## Put it on a phone
+Open the app's link, `https://<github-name>.github.io/easy-weather/`, then:
+
+- **Android (Chrome):** menu (three dots) > Add to Home screen > Install.
+- **iPhone (Safari):** Share > Add to Home Screen.
+
+Allow location when asked, or search for a city.
+
+## Optional: Android APK
+The same screens can also be built as an Android app file. The web app above doesn't need any of this.
+
+### Try it on a phone over USB
+Turn on USB debugging on the phone, plug it in, then:
+
+    source scripts/env.sh
+    ./gradlew :app:assembleRelease
+    $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/release/app-release.apk
+
+### Publish a new version
+Commit your changes, then:
+
+    scripts/release.sh 1.1.0
+
+Phones show an "Update" banner the next time the app is opened. The GitHub repo must be public for this.
+
+### First install on a family phone
+Open the repo's `/releases/latest` page in the phone's browser, tap the `.apk` file, and allow installs from the browser when asked.
+
+### Signing key: back this up
+`~/.config/easy-weather/` holds the key that proves updates come from you. It is not in this repo.
+Without it, phones refuse updates and everyone has to uninstall and reinstall.
+
+### Setup on a new computer
+JDK 17 in `~/Android/jdk-17`, the Android SDK (platform 36, build-tools 36.0.0, platform-tools) in `~/Android/Sdk`, `gh` logged in, and the signing key folder restored.
