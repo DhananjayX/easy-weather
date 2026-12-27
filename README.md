@@ -20,7 +20,7 @@ Each phone picks it up the next time the app is opened with a connection.
 ## Put it on a phone
 Open the app's link, `https://<github-name>.github.io/easy-weather/`, then:
 
-- **Android (Chrome):** tap **Install** on the card, or menu (three dots) > Add to Home screen > Install.
+- **Android (Chrome):** tap **Install** on the bar at the bottom, or menu (three dots) > Add to Home screen > Install.
 - **iPhone (Safari):** Share > Add to Home Screen.
 
 Allow location when asked, or search for a city.
