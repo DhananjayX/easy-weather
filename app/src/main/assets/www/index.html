@@ -26,6 +26,12 @@
   <button id="units" type="button" class="units"></button>
 </header>
 <nav id="days" aria-label="Forecast days"></nav>
+<section id="welcome" class="welcome" hidden>
+  <h1>Where would you like the weather for?</h1>
+  <button id="use-gps" type="button" class="choice">Use my location</button>
+  <button id="use-city" type="button" class="choice plain">Search for a city</button>
+  <p>Your choice. To get a forecast, the app sends the place, or your location rounded to about 1 km, to Open-Meteo. No account, no ads, no tracking. By continuing you accept the <a href="privacy.html">privacy and terms</a>.</p>
+</section>
 <main id="day" role="tabpanel"></main>
 <p id="status" class="status" role="status"></p>
 <footer>
@@ -34,7 +40,7 @@
     <span class="dx-name"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg>DhananjayX</span>
     <span class="dx-free">Free &amp; open source</span>
   </a>
-  <p>© 2026 DhananjayX. No ads. Use, share and change it under the <a href="https://github.com/DhananjayX/easy-weather/blob/main/LICENSE">GPL-3.0 license</a>. No warranty.</p>
+  <p>© 2026 DhananjayX. No ads. Use, share and change it under the <a href="https://github.com/DhananjayX/easy-weather/blob/main/LICENSE">GPL-3.0 license</a>. No warranty. <a href="privacy.html">Privacy and terms</a></p>
 </footer>
 
 <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Choose a place" hidden>

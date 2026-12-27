@@ -11,8 +11,8 @@ const STALE_MS = 15 * 60 * 1000;
 
 let units = store.get('units', 'us');
 let cities = store.get('cities', []);
-let place = store.get('place', GPS);
 let cache = store.get('cache', {});   // place id -> { raw, at }
+let place = store.get('place', cache.gps ? GPS : null);  // null until the user chooses; nothing is requested or sent before that
 let selectedDate = null;              // null means "today"
 let request = 0;
 
@@ -49,11 +49,12 @@ function drawIcon(name, isDay = true) {
 }
 
 function render() {
-  $('place-name').textContent = place.name;
+  $('welcome').hidden = Boolean(place);
+  $('place-name').textContent = place?.name ?? 'Easy Weather';
   $('units').textContent = units === 'us' ? '°F' : '°C';
   $('units').setAttribute('aria-label', units === 'us' ? 'Fahrenheit. Switch to Celsius' : 'Celsius. Switch to Fahrenheit');
 
-  const saved = cache[place.id];
+  const saved = place && cache[place.id];
   const days = saved ? W.toDays(saved.raw) : [];
   if (!days.length) { $('days').replaceChildren(); $('day').replaceChildren(); return; }
   const day = days.find(d => d.date === selectedDate) ?? days[0];
@@ -114,6 +115,7 @@ function gpsPosition() {
 async function refresh() {
   const mine = ++request, target = place;
   render();
+  if (!target) { setStatus(''); return; }
   setStatus(cache[target.id] ? 'Updating…' : 'Loading forecast…');
   let step = 'location';
   try {
@@ -151,10 +153,10 @@ function removeCity(city) {
   store.set('cities', cities);
   delete cache[city.id];
   store.set('cache', cache);
-  if (place.id === city.id) { place = GPS; selectedDate = null; store.set('place', place); refresh(); }
+  if (place?.id === city.id) { place = cities[0] ?? (cache.gps ? GPS : null); selectedDate = null; store.set('place', place); refresh(); }
   renderSaved();
 }
-const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place.id ? 'true' : null, onclick: () => choose(p) },
+const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place?.id ? 'true' : null, onclick: () => choose(p) },
   p.name, p.detail ? el('small', {}, p.detail) : '');
 function renderSaved() {
   $('saved').replaceChildren(el('li', {}, placeButton(GPS)), ...cities.map(c => el('li', {}, placeButton(c),
@@ -218,12 +220,14 @@ async function checkForUpdate() {
 
 $('units').addEventListener('click', () => { units = units === 'us' ? 'metric' : 'us'; store.set('units', units); render(); });
 $('place').addEventListener('click', () => openSheet());
+$('use-gps').addEventListener('click', () => choose(GPS));
+$('use-city').addEventListener('click', () => { openSheet(); $('search').focus(); });
 $('sheet-close').addEventListener('click', closeSheet);
 $('search').addEventListener('input', onSearch);
 $('update-later').addEventListener('click', () => { $('update').hidden = true; });
 addEventListener('popstate', hideSheet);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden || !place) return;
   if (Date.now() - (cache[place.id]?.at ?? 0) > STALE_MS) refresh(); else render();
 });
 
