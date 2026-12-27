@@ -45,3 +45,7 @@ Without it, phones refuse updates and everyone has to uninstall and reinstall.
 
 ### Setup on a new computer
 JDK 17 in `~/Android/jdk-17`, the Android SDK (platform 36, build-tools 36.0.0, platform-tools) in `~/Android/Sdk`, `gh` logged in, and the signing key folder restored.
+
+## License
+Copyright © 2026 DhananjayX. Licensed under the [GNU GPL v3](LICENSE): free to use, share and change,
+and shared versions must stay under the same license. Weather data is by Open-Meteo.com (CC BY 4.0).

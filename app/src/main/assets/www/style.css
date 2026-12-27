@@ -55,6 +55,7 @@ ul, ol { list-style: none; padding: 0; }
 .status { margin: 16px 0 4px; color: var(--soft); font-size: 14px; }
 .status button { color: var(--accent); font-weight: 600; }
 footer { color: var(--soft); font-size: 13px; }
+footer p + p { margin-top: 8px; }
 
 .update { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 8px 4px 14px; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
 .update span { flex: 1; }
