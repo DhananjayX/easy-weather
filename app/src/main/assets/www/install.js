@@ -15,18 +15,23 @@ const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;   // "Not now" lasts a week
 // Returns a function to call whenever a forecast is on screen; the first call starts the delay.
 export function setUpInstall(store) {
   const $ = id => document.getElementById(id);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const kind = detect(navigator.userAgent, {
     touchPoints: navigator.maxTouchPoints,
-    standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    standalone,
     wrapper: location.hostname === 'appassets.androidplatform.net',
   });
   let offer = null;          // the browser's saved install prompt; it can be used once
   let timer = null, ready = false, help = false, done = false;
+  // On Android the installed app and Chrome share saved data, so opening the app from its icon tells the browser too.
+  // iPhones keep them apart, so there Safari can't know.
+  let installed = store.get('installed', false);
+  if (standalone) store.set('installed', true);
   let snoozedUntil = store.get('installSnoozedUntil', 0);
 
   function show() {
-    // Android browsers often make no offer (already installed, not Chrome, too soon), so there the bar shows anyway.
-    const possible = ready && !done && kind !== 'none' && (kind !== 'desktop' || offer !== null);
+    // Android browsers can hold back their offer (not Chrome, too soon), so there the bar shows without one.
+    const possible = ready && !done && !installed && kind !== 'none' && (kind !== 'desktop' || offer !== null);
     const snoozed = Date.now() < snoozedUntil;
     const visible = possible && !snoozed;
     if (offer) help = false;
@@ -42,8 +47,14 @@ export function setUpInstall(store) {
   }
   function snooze(until) { snoozedUntil = until; help = false; store.set('installSnoozedUntil', until); show(); }
 
-  addEventListener('beforeinstallprompt', event => { event.preventDefault(); offer = event; show(); });
-  addEventListener('appinstalled', () => { done = true; show(); });
+  function setInstalled(value) { installed = value; store.set('installed', value); show(); }
+
+  addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    offer = event;
+    setInstalled(false);  // browsers only offer this when the app is not there, e.g. after it was removed
+  });
+  addEventListener('appinstalled', () => setInstalled(true));
   $('install-button').addEventListener('click', () => {
     if (!offer) { help = true; show(); return; }
     done = true;
@@ -53,5 +64,12 @@ export function setUpInstall(store) {
   $('install-later').addEventListener('click', () => snooze(Date.now() + SNOOZE_MS));
   $('install-again').addEventListener('click', () => snooze(0));
 
-  return () => { timer ??= setTimeout(() => { ready = true; show(); }, DELAY_MS); };
+  async function checkInstalled() {
+    try {
+      const apps = await navigator.getInstalledRelatedApps?.();  // Chrome on Android
+      if (apps?.length && !offer) setInstalled(true);
+    } catch { /* not supported here */ }
+  }
+
+  return () => { timer ??= setTimeout(async () => { await checkInstalled(); ready = true; show(); }, DELAY_MS); };
 }
