@@ -94,3 +94,10 @@ nav button[aria-selected=true] .icon [fill="#6fb7e9"] { fill: var(--on-accent); 
 .text p, .text li { margin-top: 10px; }
 .text ul { list-style: disc; padding-left: 20px; }
 .back { display: inline-block; padding: 12px 0; }
+
+.install h2 { margin: 0; }
+.install ol { list-style: decimal; padding-left: 22px; margin-top: 8px; }
+.install li { padding: 4px 0; }
+.install svg { width: 20px; vertical-align: -4px; color: var(--accent); }
+.later { color: var(--accent); font-weight: 600; padding: 0; }
+.install .later { margin-top: 4px; }

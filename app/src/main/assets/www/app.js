@@ -1,4 +1,5 @@
 import * as W from './weather.js';
+import { setUpInstall } from './install.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -15,6 +16,7 @@ let cache = store.get('cache', {});   // place id -> { raw, at }
 let place = store.get('place', cache.gps ? GPS : null);  // null until the user chooses; nothing is requested or sent before that
 let selectedDate = null;              // null means "today"
 let request = 0;
+const updateInstallCard = setUpInstall(store);
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -50,6 +52,7 @@ function drawIcon(name, isDay = true) {
 
 function render() {
   $('welcome').hidden = Boolean(place);
+  updateInstallCard(Boolean(place));
   $('place-name').textContent = place?.name ?? 'Easy Weather';
   $('units').textContent = units === 'us' ? '°F' : '°C';
   $('units').setAttribute('aria-label', units === 'us' ? 'Fahrenheit. Switch to Celsius' : 'Celsius. Switch to Fahrenheit');

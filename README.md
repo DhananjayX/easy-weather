@@ -8,13 +8,19 @@ Forecasts come from [Open-Meteo](https://open-meteo.com/) (free for non-commerci
 Open http://localhost:8080 in Chrome. Edit the files in `app/src/main/assets/www` and reload.
 
 ## Publish an update
-Commit your changes, then `git push`. GitHub publishes them in a minute or two, and each phone
-picks them up the next time the app is opened with a connection.
+`main` only accepts pull requests, and merging one publishes the app in a minute or two.
+Each phone picks it up the next time the app is opened with a connection.
+
+    git switch -c my-change
+    git add -A && git commit -m "What changed"
+    git push -u origin my-change
+    gh pr create --fill
+    gh pr merge --squash --delete-branch
 
 ## Put it on a phone
 Open the app's link, `https://<github-name>.github.io/easy-weather/`, then:
 
-- **Android (Chrome):** menu (three dots) > Add to Home screen > Install.
+- **Android (Chrome):** tap **Install** on the card, or menu (three dots) > Add to Home screen > Install.
 - **iPhone (Safari):** Share > Add to Home Screen.
 
 Allow location when asked, or search for a city.
@@ -30,11 +36,12 @@ Turn on USB debugging on the phone, plug it in, then:
     $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/release/app-release.apk
 
 ### Publish a new version
-Commit your changes, then:
+Change `version=` in `version.properties` through a pull request. After it is merged:
 
-    scripts/release.sh 1.1.0
+    git switch main && git pull
+    scripts/release.sh
 
-Phones show an "Update" banner the next time the app is opened. The GitHub repo must be public for this.
+Phones with the APK show an "Update" banner the next time the app is opened. The GitHub repo must be public for this.
 
 ### First install on a family phone
 Open the repo's `/releases/latest` page in the phone's browser, tap the `.apk` file, and allow installs from the browser when asked.

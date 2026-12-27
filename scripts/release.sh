@@ -1,33 +1,31 @@
 #!/usr/bin/env bash
-# Publish a new version:  scripts/release.sh 1.1.0
-# Builds and checks the APK first; nothing is committed or uploaded if that fails.
+# Publish the Android APK for the version already merged in version.properties:  scripts/release.sh
+# Builds and checks the APK first; nothing is tagged or uploaded if that fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
 die() { echo "Error: $*" >&2; exit 1; }
 
-NEW="${1:-}"
-[[ "$NEW" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || die "give a version like 1.1.0"
-OLD=$(sed -n 's/^version=//p' version.properties)
-[[ "$(printf '%s\n' "$OLD" "$NEW" | sort -V | tail -1)" == "$NEW" ]] || die "$NEW is older than $OLD"
+[[ $# -eq 0 ]] || die "this takes no version. Change version.properties in a pull request, merge it, then run this"
+VERSION=$(sed -n 's/^version=//p' version.properties)
+REPO=$(sed -n 's/^repo=//p' version.properties)
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || die "version.properties needs a version like 1.1.0"
+[[ -n "$REPO" ]] || die "version.properties needs repo=owner/name"
 [[ -f "$HOME/.config/easy-weather/signing.properties" ]] || die "signing key missing from ~/.config/easy-weather"
-[[ -z "$(git status --porcelain)" ]] || die "commit your changes first"
-gh auth status >/dev/null 2>&1 || die "not logged in to GitHub: run 'gh auth login'"
-REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || die "this folder has no GitHub repo yet"
+[[ "$(git branch --show-current)" == main ]] || die "switch to main first"
+[[ -z "$(git status --porcelain)" ]] || die "there are uncommitted changes"
 git fetch -q --tags origin
-! git rev-parse -q --verify "refs/tags/v$NEW" >/dev/null || die "v$NEW is already released"
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || die "main differs from GitHub: run 'git pull'"
+! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || die "v$VERSION is already released"
+gh auth status >/dev/null 2>&1 || die "not logged in to GitHub: run 'gh auth login'"
 
-trap 'git checkout -q -- version.properties; echo "Release stopped; version left at $OLD." >&2' ERR
-sed -i "s|^version=.*|version=$NEW|; s|^repo=.*|repo=$REPO|" version.properties
 ./gradlew --console=plain -q :app:assembleRelease
 mkdir -p build
-APK="build/easy-weather-$NEW.apk"
+APK="build/easy-weather-$VERSION.apk"
 cp app/build/outputs/apk/release/app-release.apk "$APK"
 "$ANDROID_HOME"/build-tools/36.0.0/apksigner verify "$APK"
-trap - ERR
 
-git diff --quiet || git commit -qam "Release $NEW"
-git tag "v$NEW"
-git push -q origin HEAD "v$NEW"
-gh release create "v$NEW" "$APK" --title "Easy Weather $NEW" --notes "Tap the .apk file below to install."
+git tag "v$VERSION"
+git push -q origin "v$VERSION"
+gh release create "v$VERSION" "$APK" --repo "$REPO" --title "Easy Weather $VERSION" --notes "Tap the .apk file below to install."
 echo "Published. Install link: https://github.com/$REPO/releases/latest"
