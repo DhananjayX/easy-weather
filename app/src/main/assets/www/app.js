@@ -4,7 +4,8 @@ import { setUpInstall } from './install.js';
 const $ = id => document.getElementById(id);
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem('ew.' + key)) ?? fallback; } catch { return fallback; } },
-  set(key, value) { localStorage.setItem('ew.' + key, JSON.stringify(value)); },
+  // Browsers inside apps like Gmail may block saving. The app must still work, just without remembering.
+  set(key, value) { try { localStorage.setItem('ew.' + key, JSON.stringify(value)); } catch { /* not saved */ } },
 };
 const GPS = { id: 'gps', name: 'Current location', detail: '' };
 const PAGE = 6;                       // days shown at once in the top nav
@@ -13,10 +14,10 @@ const STALE_MS = 15 * 60 * 1000;
 let units = store.get('units', 'us');
 let cities = store.get('cities', []);
 let cache = store.get('cache', {});   // place id -> { raw, at }
-let place = store.get('place', cache.gps ? GPS : null);  // null until the user chooses; nothing is requested or sent before that
+let place = store.get('place', GPS);
 let selectedDate = null;              // null means "today"
 let request = 0;
-const updateInstallCard = setUpInstall(store);
+const forecastShown = setUpInstall(store);
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -51,14 +52,13 @@ function drawIcon(name, isDay = true) {
 }
 
 function render() {
-  $('welcome').hidden = Boolean(place);
-  updateInstallCard(Boolean(place));
-  $('place-name').textContent = place?.name ?? 'Easy Weather';
+  $('place-name').textContent = place.name;
   $('units').textContent = units === 'us' ? '°F' : '°C';
   $('units').setAttribute('aria-label', units === 'us' ? 'Fahrenheit. Switch to Celsius' : 'Celsius. Switch to Fahrenheit');
 
-  const saved = place && cache[place.id];
+  const saved = cache[place.id];
   const days = saved ? W.toDays(saved.raw) : [];
+  if (days.length) forecastShown();
   if (!days.length) { $('days').replaceChildren(); $('day').replaceChildren(); return; }
   const day = days.find(d => d.date === selectedDate) ?? days[0];
 
@@ -118,9 +118,13 @@ function gpsPosition() {
 async function refresh() {
   const mine = ++request, target = place;
   render();
-  if (!target) { setStatus(''); return; }
   setStatus(cache[target.id] ? 'Updating…' : 'Loading forecast…');
   let step = 'location';
+  // Some in-app browsers never answer a location request, so always offer another way.
+  const waiting = setTimeout(() => {
+    if (mine !== request || step !== 'location') return;
+    $('status').replaceChildren('Waiting for your location. ', el('button', { type: 'button', onclick: () => openSheet() }, 'Search for a city'));
+  }, 6000);
   try {
     const at = target.id === 'gps' ? await gpsPosition() : target;
     step = 'forecast';
@@ -140,6 +144,8 @@ async function refresh() {
       openSheet(err.code === 1 ? 'Location is turned off for this app. Search for your city instead.'
         : "Couldn't get your location. Search for your city instead.");
     }
+  } finally {
+    clearTimeout(waiting);
   }
 }
 
@@ -156,10 +162,10 @@ function removeCity(city) {
   store.set('cities', cities);
   delete cache[city.id];
   store.set('cache', cache);
-  if (place?.id === city.id) { place = cities[0] ?? (cache.gps ? GPS : null); selectedDate = null; store.set('place', place); refresh(); }
+  if (place.id === city.id) { place = cities[0] ?? GPS; selectedDate = null; store.set('place', place); refresh(); }
   renderSaved();
 }
-const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place?.id ? 'true' : null, onclick: () => choose(p) },
+const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place.id ? 'true' : null, onclick: () => choose(p) },
   p.name, p.detail ? el('small', {}, p.detail) : '');
 function renderSaved() {
   $('saved').replaceChildren(el('li', {}, placeButton(GPS)), ...cities.map(c => el('li', {}, placeButton(c),
@@ -223,14 +229,12 @@ async function checkForUpdate() {
 
 $('units').addEventListener('click', () => { units = units === 'us' ? 'metric' : 'us'; store.set('units', units); render(); });
 $('place').addEventListener('click', () => openSheet());
-$('use-gps').addEventListener('click', () => choose(GPS));
-$('use-city').addEventListener('click', () => { openSheet(); $('search').focus(); });
 $('sheet-close').addEventListener('click', closeSheet);
 $('search').addEventListener('input', onSearch);
 $('update-later').addEventListener('click', () => { $('update').hidden = true; });
 addEventListener('popstate', hideSheet);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !place) return;
+  if (document.hidden) return;
   if (Date.now() - (cache[place.id]?.at ?? 0) > STALE_MS) refresh(); else render();
 });
 

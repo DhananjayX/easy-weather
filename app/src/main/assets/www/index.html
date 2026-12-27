@@ -25,24 +25,7 @@
   <button id="place" type="button" class="place" aria-haspopup="dialog"><span id="place-name">Easy Weather</span> <span aria-hidden="true">▾</span></button>
   <button id="units" type="button" class="units"></button>
 </header>
-<section id="install" class="welcome install" aria-labelledby="install-title" hidden>
-  <h2 id="install-title">Put Easy Weather on your home screen</h2>
-  <ol id="install-ios" hidden>
-    <li>Tap <b>Share</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg> in the browser. If you don't see it, tap <b>⋯</b> first.</li>
-    <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
-    <li>Tap <b>Add</b>.</li>
-  </ol>
-  <p id="install-open" hidden></p>
-  <button id="install-button" type="button" class="choice" hidden>Install</button>
-  <button id="install-later" type="button" class="later">Not now</button>
-</section>
 <nav id="days" aria-label="Forecast days"></nav>
-<section id="welcome" class="welcome" hidden>
-  <h1>Where would you like the weather for?</h1>
-  <button id="use-gps" type="button" class="choice">Use my location</button>
-  <button id="use-city" type="button" class="choice plain">Search for a city</button>
-  <p>Your choice. To get a forecast, the app sends the place, or your location rounded to about 1 km, to Open-Meteo. No account, no ads, no tracking. By continuing you accept the <a href="privacy.html">privacy and terms</a>.</p>
-</section>
 <main id="day" role="tabpanel"></main>
 <p id="status" class="status" role="status"></p>
 <footer>
@@ -54,6 +37,19 @@
   <p>© 2026 DhananjayX. No ads. Use, share and change it under the <a href="https://github.com/DhananjayX/easy-weather/blob/main/LICENSE">GPL-3.0 license</a>. No warranty. <a href="privacy.html">Privacy and terms</a></p>
   <button id="install-again" type="button" class="later" hidden>Install app</button>
 </footer>
+
+<section id="install" class="install" aria-label="Add to home screen" hidden>
+  <p><b>Add to home screen?</b></p>
+  <ol id="install-ios" hidden>
+    <li>Tap <b>Share</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg> in the browser. If you don't see it, tap <b>⋯</b> first.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+  </ol>
+  <p id="install-open" hidden></p>
+  <div class="row">
+    <button id="install-button" type="button" class="choice">Install</button>
+    <button id="install-later" type="button" class="choice plain">Not now</button>
+  </div>
+</section>
 
 <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Choose a place" hidden>
   <div class="sheet-head"><h2>Choose a place</h2><button id="sheet-close" type="button">Close</button></div>
