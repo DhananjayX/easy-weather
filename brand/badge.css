@@ -1,5 +1,7 @@
-/* DhananjayX footer logo, the same in every app. Made for a dark footer; set --footer to that footer's color. */
-.dx { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 18px; font-weight: 700; color: #ffc94d; text-decoration: none; }
-.dx svg { width: 24px; }
-.dx-cut { stroke: var(--footer, #0b0f14); }
-.dx-name { background: linear-gradient(90deg, #ffc94d, #ff7a59); background-clip: text; -webkit-background-clip: text; color: transparent; }
+/* DhananjayX footer logo, the same in every app. Made for a dark footer. */
+.dx { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; line-height: 30px; color: #e8edf1; text-decoration: none; white-space: nowrap; }
+.dx span { height: 32px; padding: 0 9px; border: 1px solid #e8edf1; }
+.dx-name { display: inline-flex; align-items: center; gap: 7px; border-radius: 8px 0 0 8px; background: #e8edf1; color: #15202a; font-weight: 600; }
+.dx-name svg { width: 16px; }
+.dx-cut { stroke: #e8edf1; }
+.dx .dx-site { border-color: #46535f; border-left: 0; border-radius: 0 8px 8px 0; }

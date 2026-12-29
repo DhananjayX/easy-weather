@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.open-meteo.com https://seasonal-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.github.com; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.open-meteo.com https://seasonal-api.open-meteo.com https://geocoding-api.open-meteo.com https://archive-api.open-meteo.com https://api.github.com; img-src 'self' data:">
 <title>Easy Weather</title>
 <meta name="theme-color" content="#eef3f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1820" media="(prefers-color-scheme: dark)">
@@ -31,7 +31,7 @@
 <footer>
   <div class="footer-top">
     <a class="dx" href="https://github.com/DhananjayX/easy-weather">
-      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg><span class="dx-name">DhananjayX</span>
+      <span class="dx-name"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg>DhananjayX</span><span class="dx-site">GitHub</span>
     </a>
     <button id="share-button" type="button" class="share-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/></svg>Share</button>
   </div>
@@ -59,6 +59,19 @@
     <button id="install-later" type="button" class="choice plain">Not now</button>
   </div>
 </section>
+
+<dialog id="trend" class="trend-window" aria-label="Temperature by day">
+  <div id="trend-metrics"></div>
+  <div id="trend-days" class="trend-days"></div>
+  <ul id="trend-key" class="key" aria-label="Bar colors"></ul>
+  <p id="years-status" class="trend-note" role="status"></p>
+  <section id="trend-years" hidden>
+    <h3 id="years-title"></h3>
+    <div id="years-graph"></div>
+    <p class="trend-note">Average of the same days in each year. Modeled for the area, not official records.</p>
+  </section>
+  <button id="trend-close" type="button" class="choice">Close</button>
+</dialog>
 
 <dialog id="share" class="share" aria-labelledby="share-title">
   <h2 id="share-title">Share Easy Weather</h2>
