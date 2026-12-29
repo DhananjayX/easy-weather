@@ -58,6 +58,9 @@ ul, ol { list-style: none; padding: 0; }
 
 /* A dark band at the bottom, the same day and night. The border image carries its color to both edges of wide screens. */
 footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0 24px; border-image: linear-gradient(var(--footer), var(--footer)) fill 0 / 0 / 0 100vmax; color: #a9b5bf; font-size: 14px; }
+.footer-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.share-button { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid #27313a; border-radius: 12px; color: var(--accent); font-weight: 600; }
+.share-button svg { width: 18px; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 14px 0; }
 .footer-links :is(a, button) { display: flex; align-items: center; min-height: 44px; padding: 0; color: var(--accent); text-decoration: none; }
 .footer-end { display: flex; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid #27313a; font-size: 13px; }
@@ -77,6 +80,15 @@ footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0
 .pick[aria-current] { font-weight: 700; }
 .pick small { font-weight: 400; }
 .note { color: var(--soft); padding: 8px 0; }
+
+.share { width: calc(100% - 32px); max-width: 420px; margin: auto; padding: 20px; border: 0; border-radius: 16px; background: var(--bg); color: var(--ink); }
+.share::backdrop { background: rgb(0 0 0 / .5); }
+.share h2 { margin-top: 0; }
+.share p { font-size: 14px; margin-top: 8px; }
+.share-choices :is(a, button) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0; color: var(--ink); text-align: left; text-decoration: none; }
+.share-choices :is(img, svg) { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.share .share-link { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+
 /* Rain and snow would vanish against the selected tab's blue. */
 nav button[aria-selected=true] .icon [stroke="#3b8eea"] { stroke: var(--on-accent); }
 nav button[aria-selected=true] .icon [fill="#6fb7e9"] { fill: var(--on-accent); }

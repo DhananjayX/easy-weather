@@ -29,9 +29,12 @@
 <main id="day" role="tabpanel"></main>
 <p id="status" class="status" role="status"></p>
 <footer>
-  <a class="dx" href="https://github.com/DhananjayX/easy-weather">
-    <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg><span class="dx-name">DhananjayX</span>
-  </a>
+  <div class="footer-top">
+    <a class="dx" href="https://github.com/DhananjayX/easy-weather">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg><span class="dx-name">DhananjayX</span>
+    </a>
+    <button id="share-button" type="button" class="share-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/></svg>Share</button>
+  </div>
   <p>Free and open source. No ads. No warranty.</p>
   <p>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)</p>
   <div class="footer-links">
@@ -56,6 +59,20 @@
     <button id="install-later" type="button" class="choice plain">Not now</button>
   </div>
 </section>
+
+<dialog id="share" class="share" aria-labelledby="share-title">
+  <h2 id="share-title">Share Easy Weather</h2>
+  <div class="share-choices">
+    <a id="share-whatsapp" target="_blank" rel="noopener"><img src="logos/whatsapp.svg" alt="">WhatsApp</a>
+    <a id="share-gmail" target="_blank" rel="noopener"><img src="logos/gmail.svg" alt="">Gmail</a>
+    <a id="share-x" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg>X (Twitter)</a>
+    <a id="share-facebook" target="_blank" rel="noopener"><img src="logos/facebook.svg" alt="">Facebook</a>
+    <button id="share-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span id="share-copy-label">Copy link</span></button>
+  </div>
+  <p id="share-link" class="share-link"></p>
+  <p>For Instagram and other apps, copy the link and paste it there.</p>
+  <button id="share-close" type="button" class="choice">Close</button>
+</dialog>
 
 <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Choose a place" hidden>
   <div class="sheet-head"><h2>Choose a place</h2><button id="sheet-close" type="button">Close</button></div>
