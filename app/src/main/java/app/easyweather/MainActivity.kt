@@ -10,6 +10,7 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
 
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.addJavascriptInterface(ShareMenu(), "AndroidShare")
 
         // Serving the files from an https address (never sent to the network) is what makes GPS available.
         val assets = WebViewAssetLoader.Builder()
@@ -74,6 +76,16 @@ class MainActivity : Activity() {
                 .appendQueryParameter("repo", BuildConfig.UPDATE_REPO)
                 .build().toString()
         )
+    }
+
+    /** Opens the phone's share menu for the Share button in share.js. Web pages inside an app have none of their own. */
+    private inner class ShareMenu {
+        @JavascriptInterface
+        fun share(title: String, text: String) = runOnUiThread {
+            val message = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text)
+            startActivity(Intent.createChooser(message, null))
+        }
     }
 
     private fun hasLocation() = checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED

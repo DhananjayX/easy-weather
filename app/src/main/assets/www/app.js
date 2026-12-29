@@ -1,5 +1,6 @@
 import * as W from './weather.js';
 import { setUpInstall } from './install.js';
+import { setUpShare } from './share.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -241,6 +242,7 @@ document.addEventListener('visibilitychange', () => {
 
 refresh();
 checkForUpdate();
+setUpShare();
 setUpOffline();
 
 // Installed web app only. Skipped on localhost so edits show on reload (add ?sw to test it), and inside the Android wrapper.
