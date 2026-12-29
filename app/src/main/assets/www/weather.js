@@ -18,8 +18,19 @@ export const MAX_DAYS = 30;
 // Hourly detail for 16 days (the most the API offers), then daily estimates up to MAX_DAYS.
 // The long-range part is a bonus: if it fails, raw.outlook is null and the forecast still works.
 export async function fetchForecast(lat, lon) {
-  const [raw, outlook] = await Promise.all([fetchDetailed(lat, lon), fetchOutlook(lat, lon).catch(() => null)]);
-  return { ...raw, outlook };
+  const [raw, outlook, past] = await Promise.all([
+    fetchDetailed(lat, lon), fetchOutlook(lat, lon).catch(() => null), fetchPast(lat, lon).catch(() => null)]);
+  return { ...raw, outlook, past };
+}
+
+// The last 60 days, for the graph. A bonus too: without it the graph is left out.
+async function fetchPast(lat, lon) {
+  const q = new URLSearchParams({
+    latitude: lat, longitude: lon, timezone: 'auto', past_days: 60, forecast_days: 1,
+    daily: 'temperature_2m_max,temperature_2m_min,temperature_2m_mean',
+  });
+  const { daily: d } = await getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
+  return d.time.map((date, i) => ({ date, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean[i] }));
 }
 
 async function fetchOutlook(lat, lon) {
@@ -52,7 +63,7 @@ function fetchDetailed(lat, lon) {
   const q = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 16,
     current: 'temperature_2m,apparent_temperature,weather_code,is_day',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset',
     hourly: 'temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day',
   });
   return getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
@@ -83,7 +94,7 @@ export function toDays(raw, now = Date.now()) {
   }));
   const detailed = d.time.map((date, i) => ({
     date, isToday: date === today, code: d.weather_code[i],
-    max: d.temperature_2m_max[i], min: d.temperature_2m_min[i],
+    max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean?.[i],
     rain: d.precipitation_probability_max[i], wind: d.wind_speed_10m_max[i],
     sunrise: d.sunrise[i], sunset: d.sunset[i],
     hours: hours.filter(x => x.time.startsWith(date) && x.time.slice(0, 13) >= here.slice(0, 13)),

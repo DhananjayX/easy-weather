@@ -1,7 +1,9 @@
 import * as W from './weather.js';
+import * as T from './trend.js';
 import { setUpInstall } from './install.js';
 import { setUpShare } from './share.js';
 
+const { el } = T;
 const $ = id => document.getElementById(id);
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem('ew.' + key)) ?? fallback; } catch { return fallback; } },
@@ -18,17 +20,9 @@ let cache = store.get('cache', {});   // place id -> { raw, at }
 let place = store.get('place', GPS);
 let selectedDate = null;              // null means "today"
 let request = 0;
+let metric = T.METRICS[store.get('metric', 'max')] ? store.get('metric', 'max') : 'max';
+let trend = null;                     // what the graph shows now; null without past days
 const forecastShown = setUpInstall(store);
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v != null) node.setAttribute(k, v);
-  }
-  node.append(...children);
-  return node;
-}
 
 const CLOUD = '<path fill="#9fb2c4" d="M14 36a8 8 0 0 1 1-16 11 11 0 0 1 21-1 8.5 8.5 0 0 1-1 17z"/>';
 const SUN = '<circle cx="24" cy="24" r="9" fill="#f5a623"/><path stroke="#f5a623" stroke-width="3" stroke-linecap="round" d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/>';
@@ -42,6 +36,9 @@ const ICONS = {
   rain: `${UP}<path stroke="#3b8eea" stroke-width="3" stroke-linecap="round" d="M16 35l-2 7M25 35l-2 7M34 35l-2 7"/>`,
   snow: `${UP}<g fill="#6fb7e9"><circle cx="15" cy="37" r="2.5"/><circle cx="24" cy="41" r="2.5"/><circle cx="33" cy="37" r="2.5"/></g>`,
   storm: `${UP}<path fill="#f5a623" d="M25 29l-8 10h6l-2 8 9-11h-6l3-7z"/>`,
+  wind: '<path stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M5 18h23a6 6 0 1 0-6-6M5 26h33a6 6 0 1 1-6 6M5 34h16a5 5 0 1 1-5 5"/>',
+  sunrise: '<path stroke="#f5a623" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M5 38h38M12 38a12 12 0 0 1 24 0M24 19V6M18 11l6-6 6 6M8 24l3 3M40 24l-3 3"/>',
+  sunset: '<path stroke="#e07a3f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M5 38h38M12 38a12 12 0 0 1 24 0M24 5v13M18 13l6 6 6-6M8 24l3 3M40 24l-3 3"/>',
 };
 const icon = (code, isDay = true) => drawIcon(W.describe(code)[1], isDay);
 function drawIcon(name, isDay = true) {
@@ -79,28 +76,104 @@ function render() {
   // "Now" is only honest while the reading is recent.
   const cur = saved.raw.current;
   const showNow = day.isToday && Date.now() - saved.at < 60 * 60 * 1000;
-  const stat = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
+  const fact = (name, words, shown = words) => el('li', {}, drawIcon(name), el('span', { class: 'sr' }, `${name} ${words}`), el('span', { 'aria-hidden': 'true' }, shown));
+  const heading = text => el('div', { class: 'day-head' }, el('h2', {}, text), el('ul', { class: 'facts' },
+    fact('wind', W.speed(day.wind, units)),
+    ...['sunrise', 'sunset'].map(name => fact(name, W.clock(day[name], true), W.clock(day[name], true).slice(0, -3)))));
   $('day').replaceChildren(
     el('section', { class: 'hero' },
       el('h1', {}, W.dayName(day.date, 'long')),
       el('div', { class: 'hero-row' },
         day.isOutlook ? drawIcon(W.describeOutlook(day)[1]) : icon(showNow ? cur.weather_code : day.code, showNow ? cur.is_day === 1 : true),
-        el('div', {},
-          el('p', { class: 'big' }, W.temp(showNow ? cur.temperature_2m : day.max, units)),
+        el('p', { class: 'big' }, W.temp(showNow ? cur.temperature_2m : day.max, units)),
+        el('div', { class: 'about' },
           el('p', { class: 'cond' }, day.isOutlook ? W.describeOutlook(day)[0] : W.describe(showNow ? cur.weather_code : day.code)[0]),
-          showNow ? el('p', { class: 'feels' }, `Feels like ${W.temp(cur.apparent_temperature, units)}`) : '')),
-      el('dl', {},
-        stat('High', W.temp(day.max, units)), stat('Low', W.temp(day.min, units)), stat('Rain', W.percent(day.rain)),
-        stat('Wind', W.speed(day.wind, units)), stat('Sunrise', W.clock(day.sunrise, true)), stat('Sunset', W.clock(day.sunset, true)))),
+          el('p', { class: 'feels' }, showNow ? `Feels like ${W.temp(cur.apparent_temperature, units)}` : `Rain ${W.percent(day.rain)}`),
+          el('p', { class: 'range' }, el('span', {}, 'High ', el('b', {}, W.temp(day.max, units))), ' ', el('span', {}, 'Low ', el('b', {}, W.temp(day.min, units)))))),
+      trendCard(saved.raw, days, day)),
     ...(day.isOutlook ? [
-      el('h2', {}, 'Long-range estimate'),
+      heading('Long-range estimate'),
       el('p', { class: 'outlook' }, `This far ahead, expect a general trend rather than an exact forecast. The high will most likely be between ${W.temp(day.maxLow, units)} and ${W.temp(day.maxHigh, units)}. Hourly details appear about two weeks before the day.`),
-    ] : [el('h2', {}, 'Hour by hour'), el('ol', { class: 'hours' }, ...day.hours.map(h => el('li', {},
+    ] : [heading('Hour by hour'), el('ol', { class: 'hours' }, ...day.hours.map(h => el('li', {},
       el('span', { class: 'time' }, W.clock(h.time)), icon(h.code, h.isDay),
       el('span', { class: 'desc' }, W.describe(h.code)[0],
         el('small', {}, `Rain ${W.percent(h.rain)} · Wind ${W.speed(h.wind, units)}`)),
       el('span', { class: 'temp' }, W.temp(h.temp, units)))))]));
 }
+
+// ---- This month's graph: small in the day's card, larger in a window ----
+function pickMetric(next) {
+  metric = next;
+  store.set('metric', metric);
+  render();
+  document.querySelector(`${$('trend').open ? '#trend' : '#day'} [data-metric=${next}]`)?.focus({ preventScroll: true });
+}
+
+function trendCard(raw, days, day) {
+  const points = raw.past ? T.toPoints(raw.past, days) : [];
+  const month = T.monthOf(days[0].date);
+  const years = trend?.lat === raw.latitude && trend.lon === raw.longitude && trend.today === days[0].date ? trend.years : null;
+  trend = !raw.past ? null : { years, points, month, date: day.date, today: days[0].date, lat: raw.latitude, lon: raw.longitude };
+  if ($('trend').open) drawTrend();
+  if (!trend) return '';
+  return el('div', { class: 'trend' },
+    T.metricPicker(metric, pickMetric),
+    el('button', { type: 'button', class: 'trend-open', 'aria-label': 'Show more days', onclick: openTrend },
+      T.chart(T.windowAround(points, day.date).map(column), { units })));
+}
+function column(point) {
+  const { date, kind } = point, monday = T.mondayOf(date), weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return {
+    value: point[metric], kind, chosen: date === trend.date, label: String(+date.slice(8)), month: date.slice(0, 7),
+    // Weeks run Monday to Sunday and take turns in color below the bars; this week is also shaded behind them.
+    week: ['week', Date.parse(monday) / 864e5 % 2 ? 'odd' : '', monday === T.mondayOf(trend.today) ? 'this-week' : '',
+      weekday === 1 ? 'first' : weekday === 6 ? 'saturday' : weekday === 0 ? 'last' : ''].filter(Boolean).join(' '),
+  };
+}
+
+function drawTrend() {
+  if (!trend) { closeTrend(); return; }
+  const { points } = trend, old = $('trend-days').querySelector('.scroll')?.scrollLeft ?? 0;
+  $('trend-metrics').replaceChildren(T.metricPicker(metric, pickMetric));
+  $('trend-days').replaceChildren(T.chart(points.map(column), { units, values: true, swipe: true }));
+  $('trend-days').querySelector('.scroll').scrollLeft = old;
+  $('trend-key').replaceChildren(...T.heatKey(units));
+  drawYears();
+}
+function drawYears() {
+  const { month, years } = trend, name = T.monthName(month.ym);
+  const compared = years && T.compareYears(years, metric);
+  $('trend-years').hidden = !compared;
+  if (!compared) return;
+  const now = compared.at(-1);
+  $('years-title').textContent = `${name}${month.soFar ? ' so far' : ''}, year by year`;
+  $('years-graph').replaceChildren(T.chart(compared.map(y => ({
+    value: y.value, label: `’${String(y.year).slice(2)}`, kind: y === now ? 'today' : 'past', chosen: y === now,
+  })), { units, values: true }));
+}
+function openTrend() {
+  $('trend').showModal();
+  history.pushState({ trend: true }, '');  // so Back closes the window, also in the Android app
+  drawTrend();
+  const box = $('trend-days').querySelector('.scroll'), chosen = box.querySelector('.chosen').getBoundingClientRect(), seen = box.getBoundingClientRect();
+  box.scrollLeft += chosen.left + chosen.width / 2 - seen.left - seen.width / 2;
+  loadYears();
+}
+async function loadYears() {
+  const { lat, lon, today } = trend;
+  $('years-status').textContent = 'Loading earlier years…';
+  try {
+    const years = await T.fetchYears({ lat, lon, today }, store);
+    // The place may have changed while waiting.
+    if (trend?.lat !== lat || trend.lon !== lon) return;
+    trend.years = years;
+    $('years-status').textContent = '';
+    drawYears();
+  } catch { $('years-status').textContent = 'Couldn’t load earlier years.'; }
+}
+function closeTrend() { if ($('trend').open) $('trend').close(); }
+$('trend').addEventListener('close', () => { if (history.state?.trend) history.back(); });
+$('trend').addEventListener('click', event => { if (event.target === $('trend') || event.target.closest('#trend-close')) closeTrend(); });
 
 function setStatus(text, retry = false) {
   $('status').replaceChildren(text, ...(retry ? [' ', el('button', { type: 'button', onclick: () => refresh() }, 'Try again')] : []));
@@ -131,6 +204,7 @@ async function refresh() {
     step = 'forecast';
     const raw = await W.fetchForecast(at.lat, at.lon);
     raw.outlook ??= cache[target.id]?.raw.outlook ?? null;
+    raw.past ??= cache[target.id]?.raw.past ?? null;
     cache[target.id] = { raw, at: Date.now() };
     store.set('cache', cache);
     if (mine !== request) return;
@@ -234,7 +308,7 @@ $('place').addEventListener('click', () => openSheet());
 $('sheet-close').addEventListener('click', closeSheet);
 $('search').addEventListener('input', onSearch);
 $('update-later').addEventListener('click', () => { $('update').hidden = true; });
-addEventListener('popstate', hideSheet);
+addEventListener('popstate', () => { hideSheet(); closeTrend(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (Date.now() - (cache[place.id]?.at ?? 0) > STALE_MS) refresh(); else render();
