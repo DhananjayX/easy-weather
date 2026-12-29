@@ -17,6 +17,13 @@ Each phone picks it up the next time the app is opened with a connection.
     gh pr create --fill
     gh pr merge --squash --delete-branch
 
+### Version numbers
+Versions are `major.minor.small`, kept in `version.properties` and shown in the footer. Raise it in the same pull request as the change:
+
+    scripts/bump.sh small   # 1.2.0 -> 1.2.1  a fix or a little polish
+    scripts/bump.sh minor   # 1.2.0 -> 1.3.0  something new
+    scripts/bump.sh major   # 1.2.0 -> 2.0.0  a big change to how the app looks or works
+
 ## Put it on a phone
 Open the app's link, `https://<github-name>.github.io/easy-weather/`, then:
 
@@ -36,7 +43,7 @@ Turn on USB debugging on the phone, plug it in, then:
     $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/release/app-release.apk
 
 ### Publish a new version
-Change `version=` in `version.properties` through a pull request. After it is merged:
+Raise the version with `scripts/bump.sh` through a pull request. After it is merged:
 
     git switch main && git pull
     scripts/release.sh
