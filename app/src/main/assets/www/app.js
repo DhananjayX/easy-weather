@@ -211,11 +211,12 @@ function onSearch() {
   }, 300);
 }
 
-// The Android wrapper passes the installed version and GitHub repo in the URL. In a browser both are absent.
+// The Android wrapper passes the installed version and GitHub repo in the URL.
+// In a browser both are absent, and publishing has already written the version into index.html.
 async function checkForUpdate() {
   const params = new URLSearchParams(location.search);
   const version = params.get('v'), repo = params.get('repo');
-  if (version) $('version').textContent = `· v${version}`;
+  if (version) $('version').textContent = `v${version}`;
   if (!version || !repo) return;
   try {
     const rel = await W.getJson(`https://api.github.com/repos/${repo}/releases/latest`);
