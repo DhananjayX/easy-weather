@@ -33,15 +33,20 @@
     <a class="dx" href="https://github.com/DhananjayX/easy-weather">
       <span class="dx-name"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg>DhananjayX</span><span class="dx-site">GitHub</span>
     </a>
-    <button id="share-button" type="button" class="share-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/></svg>Share</button>
+    <div class="share-icons" role="group" aria-label="Share Easy Weather">
+      <a id="quick-whatsapp" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="WhatsApp"><img src="logos/whatsapp.svg" alt=""></a>
+      <a id="quick-facebook" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Facebook"><img src="logos/facebook.svg" alt=""></a>
+      <button id="quick-copy" type="button" aria-label="Copy link" title="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></button>
+      <button id="share-button" type="button" aria-label="More ways to share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/></svg></button>
+      <span id="quick-status" class="sr" role="status"></span>
+    </div>
   </div>
-  <p>Free and open source. No ads. No warranty.</p>
   <p>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)</p>
   <div class="footer-links">
     <button id="install-again" type="button" hidden>Install app</button>
     <a href="https://github.com/DhananjayX/easy-weather">Source code</a>
-    <a href="privacy.html">Privacy and terms</a>
-    <a href="https://github.com/DhananjayX/easy-weather/blob/main/LICENSE">GPL-3.0 license</a>
+    <a href="https://github.com/DhananjayX/easy-weather/blob/main/LICENSE">License</a>
+    <a href="privacy.html">Privacy &amp; terms</a>
   </div>
   <div class="footer-end"><p>© 2026 DhananjayX</p><p id="version"><!--VERSION--></p></div>
 </footer>
@@ -61,16 +66,11 @@
 </section>
 
 <dialog id="trend" class="trend-window" aria-label="Temperature by day">
-  <div id="trend-metrics"></div>
+  <div class="trend-top"><div id="trend-metrics"></div>
+    <button id="trend-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="trend-days" class="trend-days"></div>
-  <ul id="trend-key" class="key" aria-label="Bar colors"></ul>
   <p id="years-status" class="trend-note" role="status"></p>
-  <section id="trend-years" hidden>
-    <h3 id="years-title"></h3>
-    <div id="years-graph"></div>
-    <p class="trend-note">Average of the same days in each year. Modeled for the area, not official records.</p>
-  </section>
-  <button id="trend-close" type="button" class="choice">Close</button>
+  <section id="trend-years" aria-labelledby="years-title" hidden><h3 id="years-title"></h3><div id="years-graph"></div></section>
 </dialog>
 
 <dialog id="share" class="share" aria-labelledby="share-title">

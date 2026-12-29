@@ -18,9 +18,10 @@ export const MAX_DAYS = 30;
 // Hourly detail for 16 days (the most the API offers), then daily estimates up to MAX_DAYS.
 // The long-range part is a bonus: if it fails, raw.outlook is null and the forecast still works.
 export async function fetchForecast(lat, lon) {
-  const [raw, outlook, past] = await Promise.all([
-    fetchDetailed(lat, lon), fetchOutlook(lat, lon).catch(() => null), fetchPast(lat, lon).catch(() => null)]);
-  return { ...raw, outlook, past };
+  const [raw, outlook, past, months] = await Promise.all([
+    fetchDetailed(lat, lon), fetchOutlook(lat, lon).catch(() => null), fetchPast(lat, lon).catch(() => null),
+    fetchMonths(lat, lon).catch(() => null)]);
+  return { ...raw, outlook, past, months };
 }
 
 // The last 60 days, for the graph. A bonus too: without it the graph is left out.
@@ -29,9 +30,19 @@ async function fetchPast(lat, lon) {
     latitude: lat, longitude: lon, timezone: 'auto', past_days: 60, forecast_days: 1,
     daily: 'temperature_2m_max,temperature_2m_min,temperature_2m_mean',
   });
-  const { daily: d } = await getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
-  return d.time.map((date, i) => ({ date, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean[i] }));
+  return toTemperatures(await getJson(`https://api.open-meteo.com/v1/forecast?${q}`));
 }
+
+// This month and the three after it, averaged over all model runs. Only for the graph, and a bonus as well.
+async function fetchMonths(lat, lon) {
+  const q = new URLSearchParams({
+    latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 124, models: 'ecmwf_seasonal_ensemble_mean_seamless',
+    daily: 'temperature_2m_max,temperature_2m_min,temperature_2m_mean',
+  });
+  return toTemperatures(await getJson(`https://seasonal-api.open-meteo.com/v1/seasonal?${q}`));
+}
+const toTemperatures = ({ daily: d }) =>
+  d.time.map((date, i) => ({ date, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean[i] }));
 
 async function fetchOutlook(lat, lon) {
   const q = new URLSearchParams({
@@ -126,6 +137,14 @@ export function describeOutlook(day) {
   if (day.rain >= 60) return [`${kind === 'snow' ? 'Snow' : 'Rain'} likely`, kind];
   if (day.rain >= 35) return [`Chance of ${kind}`, kind];
   return ['Mostly dry', 'partly'];
+}
+
+// 'rain' or 'snow' when a day will probably have some, matching the icons at the top; otherwise null.
+export function wetKind(day) {
+  const kind = day.code == null ? '' : describe(day.code)[1];
+  if (kind === 'snow') return 'snow';
+  if (kind === 'rain' || kind === 'storm') return 'rain';
+  return day.rain >= 35 ? (day.max <= 1 ? 'snow' : 'rain') : null;
 }
 
 export const temp = (c, units) => c == null ? '–' : `${Math.round(units === 'us' ? c * 9 / 5 + 32 : c)}°`;
