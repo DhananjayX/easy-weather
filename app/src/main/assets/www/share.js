@@ -1,4 +1,4 @@
-// The Share button in the footer. Phones open their own share menu, which lists every app the person has.
+// Sharing from the footer: WhatsApp, Facebook, copying the link, and a Share button for the rest. Phones open their own share menu, which lists every app the person has.
 // Elsewhere, or if that menu fails, a small window offers a few apps and a link to copy.
 const APP = { title: 'Easy Weather', text: 'Easy Weather: a simple weather app with no ads.', url: 'https://dhananjayx.github.io/easy-weather/' };
 const COPY = 'Copy link';
@@ -15,7 +15,9 @@ export function shareLinks({ title, text, url }) {
 
 export function setUpShare() {
   const $ = id => document.getElementById(id), dialog = $('share');
-  for (const [name, href] of Object.entries(shareLinks(APP))) $(`share-${name}`).href = href;
+  const links = shareLinks(APP);
+  for (const [name, href] of Object.entries(links)) $(`share-${name}`).href = href;
+  for (const name of ['whatsapp', 'facebook']) $(`quick-${name}`).href = links[name];
   $('share-link').textContent = APP.url;
 
   function openWindow() { $('share-copy-label').textContent = COPY; dialog.showModal(); }
@@ -28,6 +30,12 @@ export function setUpShare() {
       // AbortError: they closed the menu. InvalidStateError: it is already open.
       if (!['AbortError', 'InvalidStateError'].includes(error.name)) openWindow();
     }
+  });
+  $('quick-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(APP.url); } catch { openWindow(); return; }   // the window shows the link to copy by hand
+    $('quick-copy').classList.add('copied');
+    $('quick-status').textContent = 'Link copied';
+    setTimeout(() => { $('quick-copy').classList.remove('copied'); $('quick-status').textContent = ''; }, 2000);
   });
   $('share-copy').addEventListener('click', async () => {
     try {

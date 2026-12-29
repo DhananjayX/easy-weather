@@ -66,10 +66,13 @@ ul, ol { list-style: none; padding: 0; }
 /* A dark band at the bottom, the same day and night. The border image carries its color to both edges of wide screens. */
 footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0 24px; border-image: linear-gradient(var(--footer), var(--footer)) fill 0 / 0 / 0 100vmax; color: #a9b5bf; font-size: 14px; }
 .footer-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 8px; }
-.share-button { display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #27313a; border-radius: 12px; color: var(--accent); font-weight: 600; }
-.share-button svg { width: 18px; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 14px 0; }
-.footer-links :is(a, button) { display: flex; align-items: center; min-height: 44px; padding: 0; color: var(--accent); text-decoration: none; }
+.share-icons { display: flex; margin: 0 -8px; }
+.share-icons :is(a, button) { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; color: var(--accent); }
+.share-icons :is(img, svg) { width: 20px; height: 20px; }
+.share-icons .done, .copied svg { display: none; }
+.share-icons .copied .done { display: block; color: #60d669; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.footer-links :is(a, button) { display: flex; align-items: center; min-height: 36px; padding: 0 11px; border: 1px solid #46535f; border-radius: 18px; background: #18212a; color: var(--accent); font-size: 13px; text-decoration: none; }
 .footer-end { display: flex; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid #27313a; font-size: 13px; }
 
 .update { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 8px 4px 14px; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
@@ -91,7 +94,9 @@ footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0
 /* The temperature graph. --above and --tall place the bars and the dotted lines at the same height. */
 .trend { padding: 6px 12px 8px; border-radius: 12px; background: var(--inset); }
 .trend-note { color: var(--soft); font-size: 13px; }
-.trend-open { display: block; width: 100%; padding: 0; }
+.trend-top { display: flex; justify-content: space-between; align-items: center; }
+.trend-open { padding: 0; color: var(--accent); font-size: 13px; font-weight: 600; }
+.trend .chart { cursor: pointer; }
 .metrics { display: flex; justify-content: flex-end; }
 .metrics button { display: flex; align-items: center; padding: 0; color: var(--soft); font-size: 13px; }
 .metrics span { padding: 4px 9px; border-radius: 9px; }
@@ -100,14 +105,23 @@ footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0
 .with-months { --above: 50px; }
 .scroll { position: relative; z-index: 1; display: flex; }
 .swipe { --tall: 150px; }
-.swipe .scroll { overflow: auto hidden; padding-bottom: 12px; scrollbar-width: thin; }
+.swipe .scroll { overflow: auto hidden; overscroll-behavior-x: contain; padding-bottom: 12px; scrollbar-width: thin; }
 .month { flex: var(--days) 1 0; min-width: 0; overflow: clip; }
 .swipe .month { flex: none; }
-.month-pill { display: block; height: 24px; margin: 0 1px 6px; border-radius: 12px; background: var(--band); color: var(--ink); font-size: 13px; font-weight: 600; line-height: 24px; text-align: left; }
+.month-pill { display: block; height: 24px; margin: 0 1px 6px; border-radius: 12px; background: var(--band); color: var(--ink); font-size: 13px; font-weight: 600; line-height: 24px; text-align: center; }
 .month-pill.odd { background: var(--band-odd); }
-.month-pill span { position: sticky; left: 0; display: inline-block; padding: 0 10px; white-space: nowrap; }
+.month-pill span { display: inline-block; padding: 0 10px; white-space: nowrap; }
 .columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.swipe .columns { grid-auto-columns: 40px; }
+.swipe .columns { grid-auto-columns: max-content; }
+.swipe .column { width: 40px; }
+.swipe .weekly { width: 52px; }
+.trend .swipe { --tall: 96px; }
+.trend .swipe .column { width: 24px; }
+.trend .swipe .weekly { width: 44px; }
+#trend-years { margin-top: 28px; }
+#years-title { margin-bottom: 10px; font-size: 15px; }
+#trend-close { width: 44px; margin-right: -10px; padding: 11px; }
+#trend-close svg { display: block; width: 22px; }
 .column { display: flex; flex-direction: column; align-items: center; }
 .plot { position: relative; width: 100%; height: var(--tall); margin: 20px 0 3px; }
 .plot i { position: absolute; left: 50%; bottom: 0; width: 60%; max-width: 24px; height: var(--size); transform: translateX(-50%); border-radius: 4px 4px 0 0; }
@@ -123,14 +137,19 @@ footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0
 .hot { --heat: #f26a0f; }
 .red { --heat: #e02424; }
 .fire { --heat: #a00010; }
-.plot i, .key li::before { background: var(--heat); }
+.plot i { background: var(--heat); }
+.cloud { position: absolute; left: 50%; bottom: 1px; width: 22px; transform: translateX(-50%); }
+.trend .cloud { width: 15px; }
+.cloud svg { display: block; }
+.halo { stroke: #fff; stroke-width: 5; }
+.drops { stroke: #1668cf; stroke-width: 2.8; }
 .axis { position: relative; width: 100%; padding: 2px 0; text-align: center; }
 .week .axis { background: var(--band); }
 .week.odd .axis { background: var(--band-odd); }
 .week.first .axis { border-radius: 8px 0 0 8px; }
 .week.last .axis { border-radius: 0 8px 8px 0; }
 /* Saturday and Sunday dates are underlined. */
-.saturday .number, .last .number { text-decoration: underline 2px; text-underline-offset: 3px; }
+.saturday .number, .sunday .number { text-decoration: underline 2px; text-underline-offset: 3px; }
 .plot b { position: absolute; z-index: 1; left: 50%; bottom: var(--size); transform: translateX(-50%); font-weight: 600; line-height: 18px; color: var(--ink); }
 .number { display: inline-block; min-width: 20px; border-radius: 8px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .chosen .number { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--ink); font-weight: 700; }
@@ -141,11 +160,8 @@ footer { --footer: #0b0f14; --accent: #f5f7f9; margin-top: auto; padding: 28px 0
 .line span { position: absolute; right: 100%; top: -9px; padding-right: 5px; line-height: 18px; white-space: nowrap; }
 .trend-window { width: calc(100% - 24px); max-width: 640px; max-height: calc(100dvh - 24px); margin: auto; padding: 16px; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); }
 .trend-window::backdrop { background: rgb(0 0 0 / .5); }
-.trend-window h3 { margin-top: 14px; font-size: 15px; }
 .trend-window .metrics [aria-pressed=true] span { background: var(--inset); }
 .trend-days { margin-top: 10px; padding: 6px 0 0 6px; border-radius: 12px; background: var(--inset); }
-.key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--soft); font-size: 13px; }
-.key li::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); vertical-align: -1px; }
 
 .share { width: calc(100% - 32px); max-width: 420px; margin: auto; padding: 20px; border: 0; border-radius: 16px; background: var(--bg); color: var(--ink); }
 .share::backdrop { background: rgb(0 0 0 / .5); }

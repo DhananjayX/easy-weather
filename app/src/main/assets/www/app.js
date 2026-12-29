@@ -80,6 +80,7 @@ function render() {
   const heading = text => el('div', { class: 'day-head' }, el('h2', {}, text), el('ul', { class: 'facts' },
     fact('wind', W.speed(day.wind, units)),
     ...['sunrise', 'sunset'].map(name => fact(name, W.clock(day[name], true), W.clock(day[name], true).slice(0, -3)))));
+  const shown = `${place.id} ${day.date}`, old = $('day').querySelector('.trend .scroll')?.scrollLeft;
   $('day').replaceChildren(
     el('section', { class: 'hero' },
       el('h1', {}, W.dayName(day.date, 'long')),
@@ -99,6 +100,11 @@ function render() {
       el('span', { class: 'desc' }, W.describe(h.code)[0],
         el('small', {}, `Rain ${W.percent(h.rain)} · Wind ${W.speed(h.wind, units)}`)),
       el('span', { class: 'temp' }, W.temp(h.temp, units)))))]));
+  // The graph stays where it was swiped to, until another day or place is chosen.
+  const box = $('day').querySelector('.trend .scroll');
+  if (box && old != null && $('day').dataset.shown === shown) box.scrollLeft = old;
+  else if (box) center(box);
+  $('day').dataset.shown = shown;
 }
 
 // ---- This month's graph: small in the day's card, larger in a window ----
@@ -110,24 +116,30 @@ function pickMetric(next) {
 }
 
 function trendCard(raw, days, day) {
-  const points = raw.past ? T.toPoints(raw.past, days) : [];
-  const month = T.monthOf(days[0].date);
+  const points = raw.past ? T.toPoints(raw.past, days, raw.months) : [];
   const years = trend?.lat === raw.latitude && trend.lon === raw.longitude && trend.today === days[0].date ? trend.years : null;
-  trend = !raw.past ? null : { years, points, month, date: day.date, today: days[0].date, lat: raw.latitude, lon: raw.longitude };
+  trend = !raw.past ? null : { years, points, date: day.date, today: days[0].date, lat: raw.latitude, lon: raw.longitude };
   if ($('trend').open) drawTrend();
   if (!trend) return '';
+  const graph = T.chart(points.map(column), { units, swipe: true });
+  graph.addEventListener('click', openTrend);
   return el('div', { class: 'trend' },
-    T.metricPicker(metric, pickMetric),
-    el('button', { type: 'button', class: 'trend-open', 'aria-label': 'Show more days', onclick: openTrend },
-      T.chart(T.windowAround(points, day.date).map(column), { units })));
+    el('div', { class: 'trend-top' }, el('button', { type: 'button', class: 'trend-open', onclick: openTrend }, 'See more'), T.metricPicker(metric, pickMetric)),
+    graph);
+}
+// Puts the chosen day in the middle.
+function center(box) {
+  const chosen = box.querySelector('.chosen').getBoundingClientRect(), seen = box.getBoundingClientRect();
+  box.scrollLeft += chosen.left + chosen.width / 2 - seen.left - seen.width / 2;
 }
 function column(point) {
-  const { date, kind } = point, monday = T.mondayOf(date), weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  const { date, kind, end = date } = point, monday = T.mondayOf(date), weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   return {
-    value: point[metric], kind, chosen: date === trend.date, label: String(+date.slice(8)), month: date.slice(0, 7),
+    value: point[metric], kind, wet: point.wet, chosen: date <= trend.date && trend.date <= end, weekly: Boolean(point.end),
+    label: end === date ? String(+date.slice(8)) : `${+date.slice(8)}–${+end.slice(8)}`, month: date.slice(0, 7),
     // Weeks run Monday to Sunday and take turns in color below the bars; this week is also shaded behind them.
     week: ['week', Date.parse(monday) / 864e5 % 2 ? 'odd' : '', monday === T.mondayOf(trend.today) ? 'this-week' : '',
-      weekday === 1 ? 'first' : weekday === 6 ? 'saturday' : weekday === 0 ? 'last' : ''].filter(Boolean).join(' '),
+      point.end ? 'weekly first last' : ['sunday last', 'first', '', '', '', '', 'saturday'][weekday]].filter(Boolean).join(' '),
   };
 }
 
@@ -137,16 +149,15 @@ function drawTrend() {
   $('trend-metrics').replaceChildren(T.metricPicker(metric, pickMetric));
   $('trend-days').replaceChildren(T.chart(points.map(column), { units, values: true, swipe: true }));
   $('trend-days').querySelector('.scroll').scrollLeft = old;
-  $('trend-key').replaceChildren(...T.heatKey(units));
   drawYears();
 }
 function drawYears() {
-  const { month, years } = trend, name = T.monthName(month.ym);
+  const { years } = trend;
   const compared = years && T.compareYears(years, metric);
   $('trend-years').hidden = !compared;
   if (!compared) return;
-  const now = compared.at(-1);
-  $('years-title').textContent = `${name}${month.soFar ? ' so far' : ''}, year by year`;
+  const now = compared.at(-1), month = T.monthOf(trend.today);
+  $('years-title').textContent = `${T.monthName(month.ym)}${month.soFar ? ' so far' : ''}, year by year`;
   $('years-graph').replaceChildren(T.chart(compared.map(y => ({
     value: y.value, label: `’${String(y.year).slice(2)}`, kind: y === now ? 'today' : 'past', chosen: y === now,
   })), { units, values: true }));
@@ -155,8 +166,7 @@ function openTrend() {
   $('trend').showModal();
   history.pushState({ trend: true }, '');  // so Back closes the window, also in the Android app
   drawTrend();
-  const box = $('trend-days').querySelector('.scroll'), chosen = box.querySelector('.chosen').getBoundingClientRect(), seen = box.getBoundingClientRect();
-  box.scrollLeft += chosen.left + chosen.width / 2 - seen.left - seen.width / 2;
+  center($('trend-days').querySelector('.scroll'));
   loadYears();
 }
 async function loadYears() {
