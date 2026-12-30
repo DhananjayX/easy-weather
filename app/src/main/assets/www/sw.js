@@ -1,7 +1,7 @@
 // Keeps a full copy of the app on the phone so it opens instantly and offline.
 // Publishing replaces __VERSION__, which makes phones fetch the new copy as one complete set.
 const CACHE = 'easy-weather-__VERSION__';
-const FILES = ['./', 'style.css', 'app.js', 'weather.js', 'install.js', 'share.js', 'trend.js', 'logos/whatsapp.svg', 'logos/gmail.svg', 'logos/facebook.svg', 'privacy.html', 'privacy.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const FILES = ['./', 'style.css', 'app.js', 'weather.js', 'install.js', 'share.js', 'trend.js', 'calendar.js', 'logos/whatsapp.svg', 'logos/gmail.svg', 'logos/facebook.svg', 'privacy.html', 'privacy.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
