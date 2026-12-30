@@ -28,7 +28,7 @@ export async function fetchForecast(lat, lon) {
 async function fetchPast(lat, lon) {
   const q = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', past_days: 60, forecast_days: 1,
-    daily: 'temperature_2m_max,temperature_2m_min,temperature_2m_mean',
+    daily: 'temperature_2m_max,temperature_2m_min,temperature_2m_mean,weather_code,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max',
   });
   return toTemperatures(await getJson(`https://api.open-meteo.com/v1/forecast?${q}`));
 }
@@ -42,7 +42,8 @@ async function fetchMonths(lat, lon) {
   return toTemperatures(await getJson(`https://seasonal-api.open-meteo.com/v1/seasonal?${q}`));
 }
 const toTemperatures = ({ daily: d }) =>
-  d.time.map((date, i) => ({ date, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean[i] }));
+  d.time.map((date, i) => ({ date, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean[i],
+    code: d.weather_code?.[i], mm: d.precipitation_sum?.[i], wind: d.wind_speed_10m_max?.[i], gust: d.wind_gusts_10m_max?.[i] }));
 
 async function fetchOutlook(lat, lon) {
   const q = new URLSearchParams({
@@ -74,8 +75,8 @@ function fetchDetailed(lat, lon) {
   const q = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 16,
     current: 'temperature_2m,apparent_temperature,weather_code,is_day',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset',
-    hourly: 'temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_gusts_10m,is_day',
   });
   return getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
 }
@@ -101,12 +102,12 @@ export function toDays(raw, now = Date.now()) {
   const { daily: d, hourly: h } = raw;
   const hours = h.time.map((time, i) => ({
     time, temp: h.temperature_2m[i], code: h.weather_code[i],
-    rain: h.precipitation_probability[i], wind: h.wind_speed_10m[i], isDay: h.is_day[i] === 1,
+    rain: h.precipitation_probability[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m?.[i], isDay: h.is_day[i] === 1,
   }));
   const detailed = d.time.map((date, i) => ({
     date, isToday: date === today, code: d.weather_code[i],
     max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], avg: d.temperature_2m_mean?.[i],
-    rain: d.precipitation_probability_max[i], wind: d.wind_speed_10m_max[i],
+    rain: d.precipitation_probability_max[i], wind: d.wind_speed_10m_max[i], gust: d.wind_gusts_10m_max?.[i],
     sunrise: d.sunrise[i], sunset: d.sunset[i],
     hours: hours.filter(x => x.time.startsWith(date) && x.time.slice(0, 13) >= here.slice(0, 13)),
   }));
@@ -147,8 +148,12 @@ export function wetKind(day) {
   return day.rain >= 35 ? (day.max <= 1 ? 'snow' : 'rain') : null;
 }
 
+// Wind worth pointing out, in km/h: 'windy' from about 20 mph or gusts of 35, 'strong' from about 30 mph or gusts of 45.
+export const windLevel = ({ wind = 0, gust = 0 }) => wind >= 50 || gust >= 72 ? 'strong' : wind >= 32 || gust >= 56 ? 'windy' : null;
+
 export const temp = (c, units) => c == null ? '–' : `${Math.round(units === 'us' ? c * 9 / 5 + 32 : c)}°`;
 export const speed = (k, units) => k == null ? '–' : units === 'us' ? `${Math.round(k / 1.609344)} mph` : `${Math.round(k)} km/h`;
+export const amount = (mm, units) => units === 'us' ? `${(mm / 25.4).toFixed(mm > 0 && mm < 2.5 ? 2 : 1)} in` : `${mm.toFixed(mm < 10 ? 1 : 0)} mm`;
 export const percent = p => p == null ? '–' : `${p}%`;
 
 export function clock(iso, withMinutes = false) {
@@ -161,7 +166,8 @@ export function dayName(date, style = 'short') {
     : { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
-export const shortDate = date => `${+date.slice(5, 7)}/${+date.slice(8, 10)}`;
+// "Jan 08"
+export const shortDate = date => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
 
 export function isNewer(candidate, installed) {
   const parts = v => v.replace(/^v/, '').split('.').map(Number);
