@@ -58,7 +58,10 @@ function drawIcon(name, isDay = true) {
 
 // graph: 'keep' leaves the day graph where it was swiped to, 'reset' brings it back to today.
 function render(graph = '') {
-  $('place-name').textContent = place.id === 'gps' ? 'Current' : place.name;
+  const placeName = place.id === 'gps' ? 'Current' : place.name;
+  $('place-name').textContent = shorten(placeName);
+  $('place').title = placeName;
+  $('place').setAttribute('aria-label', `${placeName}, choose a place`);
   drawPlaces();
   $('units').textContent = units === 'us' ? '°F' : '°C';
   $('units').setAttribute('aria-label', units === 'us' ? 'Fahrenheit. Switch to Celsius' : 'Celsius. Switch to Fahrenheit');
@@ -403,6 +406,9 @@ async function refresh() {
 }
 
 // The two places at the top: favorites first, then the latest others. Tapping one never moves them.
+// Names at the top show nine letters at most.
+const isLong = name => [...name].length > 9;
+function shorten(name) { return isLong(name) ? `${[...name].slice(0, 9).join('').trimEnd()}…` : name; }
 const topPlaces = () => {
   const loved = favs.map(id => cities.find(c => c.id === id)).filter(Boolean);
   return [...loved, ...recent.filter(p => !favs.includes(p.id))].slice(0, 2);
@@ -419,7 +425,7 @@ function drawPlaces() {
   remember(place);
   const pill = (p, look) => {
     const name = [p.name, p.detail].filter(Boolean).join(', ');
-    const node = el('button', { type: 'button', title: name, 'aria-label': name, class: look ? 'round' : 'spot', 'aria-pressed': String(p.id === place.id), onclick: () => { if (p.id !== place.id) choose(p); } }, look ? '' : el('span', {}, p.name));
+    const node = el('button', { type: 'button', title: name, 'aria-label': name, class: look ? 'round' : isLong(p.name) ? 'spot long' : 'spot', 'aria-pressed': String(p.id === place.id), onclick: () => { if (p.id !== place.id) choose(p); } }, look ? '' : el('span', {}, shorten(p.name)));
     if (look) node.innerHTML = roundIcon(look);
     return node;
   };
