@@ -23,7 +23,7 @@
 </div>
 <header>
   <button id="place" type="button" class="place" aria-haspopup="dialog"><span id="place-name">Easy Weather</span> <span aria-hidden="true">▾</span></button>
-  <div id="places" class="places" role="group" aria-label="Switch to"></div>
+  <div id="places" class="places" role="group" aria-label="Switch to"><span id="places-line" class="places-line" aria-hidden="true"></span></div>
   <button id="units" type="button" class="units"></button>
 </header>
 <nav id="days" aria-label="Forecast days"></nav>
@@ -104,7 +104,12 @@
     <button id="tab-saved" type="button" role="tab" aria-controls="saved" aria-selected="true">Saved places</button>
     <button id="tab-world" type="button" role="tab" aria-controls="world" aria-selected="false">World</button>
   </div>
-  <ul id="saved" role="tabpanel" aria-labelledby="tab-saved"></ul>
+  <div id="saved" role="tabpanel" aria-labelledby="tab-saved">
+    <p class="fav-help">Tap ♥ on up to 2 places to keep them at the top of the main page.</p>
+    <p id="fav-note" class="fav-note" role="status"></p>
+    <ul id="saved-list"></ul>
+    <div id="recent-part" hidden><h4>Recent</h4><ul id="recent-list"></ul></div>
+  </div>
   <div id="world" role="tabpanel" aria-labelledby="tab-world" hidden></div>
 </section>
 <script type="module" src="app.js"></script>
