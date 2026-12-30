@@ -1,6 +1,7 @@
 import * as W from './weather.js';
 import * as T from './trend.js';
 import * as C from './calendar.js';
+import * as World from './world.js';
 import { setUpInstall } from './install.js';
 import { setUpShare } from './share.js';
 
@@ -18,6 +19,7 @@ let units = store.get('units', 'us');
 let cities = store.get('cities', []);
 let cache = store.get('cache', {});   // place id -> { raw, at }
 let place = store.get('place', GPS);
+let recent = store.get('recent', cities.slice(-2).reverse());   // the last two places looked at, for the pills beside the name
 let selectedDate = null;              // null means "today"
 let request = 0;
 let metric = T.METRICS[store.get('metric', 'max')] ? store.get('metric', 'max') : 'max';
@@ -54,7 +56,8 @@ function drawIcon(name, isDay = true) {
 
 // graph: 'keep' leaves the day graph where it was swiped to, 'reset' brings it back to today.
 function render(graph = '') {
-  $('place-name').textContent = place.name;
+  $('place-name').textContent = place.id === 'gps' ? 'Current' : place.name;
+  drawPlaces();
   $('units').textContent = units === 'us' ? '°F' : '°C';
   $('units').setAttribute('aria-label', units === 'us' ? 'Fahrenheit. Switch to Celsius' : 'Celsius. Switch to Fahrenheit');
 
@@ -377,6 +380,9 @@ async function refresh() {
     raw.outlook ??= cache[target.id]?.raw.outlook ?? null;
     raw.past ??= cache[target.id]?.raw.past ?? null;
     cache[target.id] = { raw, at: Date.now() };
+    // Places that are no longer listed anywhere are forgotten.
+    const kept = new Set(['gps', target.id, place.id, ...cities.map(c => c.id), ...recent.map(p => p.id)]);
+    for (const id of Object.keys(cache)) if (!kept.has(id)) delete cache[id];
     store.set('cache', cache);
     if (mine !== request) return;
     render();
@@ -395,20 +401,41 @@ async function refresh() {
   }
 }
 
+// The place shown comes first, as the big name. Beside it, faintly, are the two others: current location and recent places.
+function remember(next) {
+  if (next.id === 'gps' || recent.some(p => p.id === next.id)) return;
+  recent = [next, ...recent.filter(p => p.name !== next.name || p.detail !== next.detail)].slice(0, 2);
+  store.set('recent', recent);
+}
+function drawPlaces() {
+  remember(place);
+  const others = [GPS, ...recent].filter(p => p.id !== place.id).slice(0, 2);
+  $('places').replaceChildren(...others.map(p => {
+    const name = [p.name, p.detail].filter(Boolean).join(', ');
+    const pill = el('button', { type: 'button', title: name, 'aria-label': name, class: p.id === 'gps' ? 'gps' : null, onclick: () => choose(p) }, el('span', {}, p.name));
+    // Current location is an icon, so it stays clear however long the other names are.
+    if (p.id === 'gps') pill.innerHTML = `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>${others.length > 1 ? '' : 'Current'}</span>`;  // constants only
+    return pill;
+  }));
+}
+
 function choose(next) {
   place = next;
   selectedDate = null;
   store.set('place', place);
-  if (place.id !== 'gps' && !cities.some(c => c.id === place.id)) { cities.push(place); store.set('cities', cities); }
+  // Searched cities are saved; ones picked from World are only remembered as recent.
+  if (place.id !== 'gps' && !place.id.startsWith('world:') && !cities.some(c => c.id === place.id)) { cities.push(place); store.set('cities', cities); }
   closeSheet();
   refresh();
 }
 function removeCity(city) {
   cities = cities.filter(c => c.id !== city.id);
   store.set('cities', cities);
+  recent = recent.filter(p => p.id !== city.id);
+  store.set('recent', recent);
   delete cache[city.id];
   store.set('cache', cache);
-  if (place.id === city.id) { place = cities[0] ?? GPS; selectedDate = null; store.set('place', place); refresh(); }
+  if (place.id === city.id) { place = cities[0] ?? GPS; selectedDate = null; store.set('place', place); refresh(); } else drawPlaces();
   renderSaved();
 }
 const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place.id ? 'true' : null, onclick: () => choose(p) },
@@ -417,6 +444,36 @@ function renderSaved() {
   $('saved').replaceChildren(el('li', {}, placeButton(GPS)), ...cities.map(c => el('li', {}, placeButton(c),
     el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${c.name}`, onclick: () => removeCity(c) }, 'Remove'))));
 }
+
+// ---- World ----
+let mapView = 'world';                // or the continent the map is zoomed in on
+function showTab(name) {
+  for (const tab of ['saved', 'world']) {
+    $(`tab-${tab}`).setAttribute('aria-selected', String(tab === name));
+    $(tab).hidden = tab !== name;
+  }
+  if (name === 'world') openWorld();
+}
+async function openWorld() {
+  let world = null, note = 'Loading live temperatures…';
+  const draw = () => {
+    const pick = p => choose({ id: p.id, name: p.name, detail: p.detail, lat: p.lat, lon: p.lon });
+    const go = next => { mapView = next; draw(); };
+    // Everything below the map is about what the map shows: the world, or one continent.
+    $('world').replaceChildren(World.drawMap({ world, view: mapView, units, onContinent: go, onPick: pick, onBack: () => go('world') }),
+      World.drawScale(units),
+      el('p', { class: 'world-note', role: 'status' }, ...[note].flat()),
+      ...(world ? [World.drawExtremes({ world, view: mapView, units, onPick: pick }), World.drawList({ world, view: mapView, units, icon, onPick: pick })] : []));
+  };
+  draw();
+  try {
+    world = await World.fetchWorld();
+    note = `Live from ${World.PLACES.length} places, estimated in between · ${updatedAt(world.at)}`;
+  } catch { note = ['Couldn’t load live temperatures. ', el('button', { type: 'button', onclick: openWorld }, 'Try again')]; }
+  draw();
+}
+$('tab-saved').addEventListener('click', () => showTab('saved'));
+$('tab-world').addEventListener('click', () => showTab('world'));
 
 // The sheet adds a history entry so Android's back button closes it.
 function openSheet(note = '') {
@@ -427,6 +484,8 @@ function openSheet(note = '') {
   $('search').value = '';
   $('results').replaceChildren();
   $('sheet').hidden = false;
+  mapView = 'world';
+  showTab('saved');
   document.body.classList.add('locked');
   history.pushState({ sheet: true }, '');
 }
