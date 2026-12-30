@@ -18,16 +18,18 @@ a { color: var(--accent); }
 small { display: block; color: var(--soft); font-size: 13px; }
 h2 { font-size: 17px; margin: 24px 0 8px; }
 
-/* Every part has its own fixed space, so nothing moves when another place is chosen. */
-.places { position: relative; flex: 1; display: flex; align-items: center; gap: 2px; min-width: 0; }
-.places button { padding: 0; color: var(--soft); }
-.places .round { flex: none; display: grid; place-items: center; width: 30px; }
+/* The places keep to the left, next to the one shown. Choosing one moves nothing: the name before them has a fixed width. */
+.places { position: relative; flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.places button { color: var(--soft); }
+.places .round { flex: none; padding: 0; display: grid; place-items: center; width: 27px; }
 .places svg { width: 19px; height: 19px; }
-.places .spot { letter-spacing: -.2px; flex: 0 1 68px; min-width: 0; font-size: 11.5px; line-height: 13px; }
+.places .spot { letter-spacing: -.2px; flex: 0 1 auto; min-width: 0; padding: 0 3px; font-size: 11.5px; line-height: 13px; }
+/* Short names stay whole: the long ones give way first. */
+.places .long { flex-shrink: 9999; min-width: 42px; }
 .places .globe { display: block; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 7px 1px rgb(64 156 255 / .6); transition: transform .25s; }
 .places button:hover .globe { transform: scale(1.12); }
-.places .round:has(.globe) { width: 34px; }
-/* Always one line: names longer than their space, about nine letters, end in an ellipsis. */
+.places .round:has(.globe) { width: 32px; }
+/* Always one line, also where there is no room for nine letters. */
 .places .spot span, #place-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The names stay faint, the chosen one too: only the line marks it. */
 .places button :is(span, svg) { opacity: .65; transition: opacity .2s; }
@@ -40,8 +42,17 @@ h2 { font-size: 17px; margin: 24px 0 8px; }
 }
 @keyframes flow { to { background-position: -200% 0; } }
 header { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 8px 0; }
-.place { flex: 0 0 min(31%, 124px); text-align: left; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 19px; }
+.place { flex: 0 0 116px; text-align: left; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 19px; }
 .units { flex: none; width: 38px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-weight: 600; }
+/* Phones: every pixel goes to the names. */
+@media (max-width: 400px) {
+  .place { flex-basis: 31%; font-size: 15px; }
+  .units { width: 34px; }
+  .places { gap: 2px; }
+  .places .spot { padding: 0 2px; }
+  .places .round { width: 25px; }
+  .places .round:has(.globe) { width: 30px; }
+}
 
 /* Reaches into the page's side margins, so the arrows take no room from the days. */
 nav { position: sticky; top: 0; z-index: 1; display: flex; margin: 0 -16px; background: var(--bg); padding: 6px 0; }
