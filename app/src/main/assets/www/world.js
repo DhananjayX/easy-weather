@@ -211,6 +211,8 @@ const LAND =
   + 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff'
   + 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
 
+export const isLand = (row, column) => row >= 0 && row < 116 && Boolean(parseInt(LAND[(row * 240 + column) >> 2], 16) & (8 >> (column & 3)));
+
 // Points on a globe, so that distances are right near the poles and across the date line.
 const rad = Math.PI / 180;
 const onGlobe = ({ lat, lon }) => [Math.cos(lat * rad) * Math.cos(lon * rad), Math.cos(lat * rad) * Math.sin(lon * rad), Math.sin(lat * rad)];
@@ -260,7 +262,7 @@ function land() {
   if (landDots) return landDots;
   landDots = [];
   for (let i = 0; i < 116 * 240; i++) {
-    if (!(parseInt(LAND[i >> 2], 16) & (8 >> (i & 3)))) continue;
+    if (!isLand(Math.floor(i / 240), i % 240)) continue;
     const spot = { lat: 83.25 - 1.5 * Math.floor(i / 240), lon: 1.5 * (i % 240) - 179.25 };
     landDots.push({ ...spot, column: i % 240, continent: continentOf(spot), globe: onGlobe(spot) });
   }

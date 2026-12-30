@@ -2,6 +2,7 @@ import * as W from './weather.js';
 import * as T from './trend.js';
 import * as C from './calendar.js';
 import * as World from './world.js';
+import { makeGlobe } from './globe.js';
 import { setUpInstall } from './install.js';
 import { setUpShare } from './share.js';
 
@@ -19,7 +20,8 @@ let units = store.get('units', 'us');
 let cities = store.get('cities', []);
 let cache = store.get('cache', {});   // place id -> { raw, at }
 let place = store.get('place', GPS);
-let recent = store.get('recent', cities.slice(-2).reverse());   // the last two places looked at, for the pills beside the name
+let recent = store.get('recent', cities.slice(-2).reverse());   // the last places looked at, newest first
+let favs = store.get('favs', []);     // ids of up to two saved places
 let selectedDate = null;              // null means "today"
 let request = 0;
 let metric = T.METRICS[store.get('metric', 'max')] ? store.get('metric', 'max') : 'max';
@@ -76,8 +78,7 @@ function render(graph = '') {
     type: 'button', role: 'tab', 'aria-selected': String(d === day), 'aria-controls': 'day', onclick: () => select(d),
     'aria-label': `${d.isToday ? 'Today, ' : ''}${W.dayName(d.date, 'long')}, ${W.temp(d.max, units)}`, class: d.isToday ? 'is-today' : null,
   }, el('span', { class: 'date' }, ...(d.isToday ? [el('b', {}, 'Today')] : [`${W.dayName(d.date)} `, el('b', {}, String(+d.date.slice(8)))])),
-  d.isOutlook ? drawIcon(W.describeOutlook(d)[1]) : icon(d.code), el('span', { class: 'high' }, W.temp(d.max, units)),
-  el('span', { class: `heat ${T.heatOf(d.max)}` }));
+  d.isOutlook ? drawIcon(W.describeOutlook(d)[1]) : icon(d.code), el('span', { class: 'high' }, W.temp(d.max, units)));
   // Each month is named once, on a ribbon over its days.
   const [now, ...rest] = days, months = [...new Set(rest.map(d => d.date.slice(0, 7)))];
   $('days').replaceChildren(arrow(-1, 'Earlier days', '‹'), el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Day' },
@@ -401,23 +402,41 @@ async function refresh() {
   }
 }
 
-// The place shown comes first, as the big name. Beside it, faintly, are the two others: current location and recent places.
+// The two places at the top: favorites first, then the latest others. Tapping one never moves them.
+const topPlaces = () => {
+  const loved = favs.map(id => cities.find(c => c.id === id)).filter(Boolean);
+  return [...loved, ...recent.filter(p => !favs.includes(p.id))].slice(0, 2);
+};
 function remember(next) {
-  if (next.id === 'gps' || recent.some(p => p.id === next.id)) return;
-  recent = [next, ...recent.filter(p => p.name !== next.name || p.detail !== next.detail)].slice(0, 2);
+  if (next.id === 'gps' || favs.includes(next.id) || topPlaces().some(p => p.id === next.id)) return;
+  recent = [next, ...recent.filter(p => p.id !== next.id && (p.name !== next.name || p.detail !== next.detail))].slice(0, 4);
   store.set('recent', recent);
 }
+const GPS_ICON = '<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>';
+// The last button: an Earth that turns. It is made once, so it never starts over.
+const worldButton = el('button', { type: 'button', class: 'round', title: 'World', 'aria-label': 'World', 'aria-haspopup': 'dialog', onclick: () => { openSheet(); showTab('world'); } }, makeGlobe(28));
 function drawPlaces() {
   remember(place);
-  const others = [GPS, ...recent].filter(p => p.id !== place.id).slice(0, 2);
-  $('places').replaceChildren(...others.map(p => {
+  const pill = (p, look) => {
     const name = [p.name, p.detail].filter(Boolean).join(', ');
-    const pill = el('button', { type: 'button', title: name, 'aria-label': name, class: p.id === 'gps' ? 'gps' : null, onclick: () => choose(p) }, el('span', {}, p.name));
-    // Current location is an icon, so it stays clear however long the other names are.
-    if (p.id === 'gps') pill.innerHTML = `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>${others.length > 1 ? '' : 'Current'}</span>`;  // constants only
-    return pill;
-  }));
+    const node = el('button', { type: 'button', title: name, 'aria-label': name, class: look ? 'round' : 'spot', 'aria-pressed': String(p.id === place.id), onclick: () => { if (p.id !== place.id) choose(p); } }, look ? '' : el('span', {}, p.name));
+    if (look) node.innerHTML = roundIcon(look);
+    return node;
+  };
+  const roundIcon = shape => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${shape}</svg>`;  // constants only
+    $('places').replaceChildren(pill(GPS, GPS_ICON), ...topPlaces().map(p => pill(p)), worldButton, placesLine);
+  underline();
 }
+// One line for all, so it slides from place to place. Hidden while the place shown is not among them.
+const placesLine = $('places-line');
+function underline() {
+  const on = $('places').querySelector('[aria-pressed=true]');
+  placesLine.classList.toggle('off', !on);
+  if (!on) return;
+  // A short mark under the middle of the name.
+  placesLine.style.transform = `translateX(${on.offsetLeft + on.offsetWidth / 2 - 8}px)`;
+}
+new ResizeObserver(underline).observe($('places'));
 
 function choose(next) {
   place = next;
@@ -433,16 +452,37 @@ function removeCity(city) {
   store.set('cities', cities);
   recent = recent.filter(p => p.id !== city.id);
   store.set('recent', recent);
+  favs = favs.filter(id => id !== city.id);
+  store.set('favs', favs);
   delete cache[city.id];
   store.set('cache', cache);
   if (place.id === city.id) { place = cities[0] ?? GPS; selectedDate = null; store.set('place', place); refresh(); } else drawPlaces();
   renderSaved();
 }
+// Up to two favorites. A recent place that gets a heart is saved as well.
+function toggleFav(p) {
+  const on = favs.includes(p.id);
+  $('fav-note').textContent = !on && favs.length > 1 ? 'You already have 2 favorites. Tap a red heart to free a spot.' : '';
+  if (!on && favs.length > 1) return;
+  if (!cities.some(c => c.id === p.id)) { cities.push(p); store.set('cities', cities); }
+  favs = on ? favs.filter(id => id !== p.id) : [...favs, p.id];
+  store.set('favs', favs);
+  drawPlaces();
+  renderSaved();
+  document.querySelector(`[data-fav="${p.id}"]`)?.focus({ preventScroll: true });
+}
 const placeButton = p => el('button', { type: 'button', class: 'pick', 'aria-current': p.id === place.id ? 'true' : null, onclick: () => choose(p) },
   p.name, p.detail ? el('small', {}, p.detail) : '');
 function renderSaved() {
-  $('saved').replaceChildren(el('li', {}, placeButton(GPS)), ...cities.map(c => el('li', {}, placeButton(c),
-    el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${c.name}`, onclick: () => removeCity(c) }, 'Remove'))));
+  const row = p => {
+    const heart = el('button', { type: 'button', class: 'heart', 'data-fav': p.id, 'aria-pressed': String(favs.includes(p.id)), 'aria-label': `Favorite: ${p.name}`, onclick: () => toggleFav(p) });
+    heart.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.800c0 6.200-8.500 11.200-8.500 11.200z"/></svg>';  // constants only
+    return el('li', {}, placeButton(p), heart, el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${p.name}`, onclick: () => removeCity(p) }, 'Remove'));
+  };
+  const others = recent.filter(p => !cities.some(c => c.id === p.id));
+  $('saved-list').replaceChildren(el('li', {}, placeButton(GPS)), ...cities.map(row));
+  $('recent-list').replaceChildren(...others.map(row));
+  $('recent-part').hidden = !others.length;
 }
 
 // ---- World ----
@@ -479,6 +519,7 @@ $('tab-world').addEventListener('click', () => showTab('world'));
 function openSheet(note = '') {
   $('sheet-note').textContent = note;
   $('sheet-note').hidden = !note;
+  $('fav-note').textContent = '';
   renderSaved();
   if (!$('sheet').hidden) return;
   $('search').value = '';
