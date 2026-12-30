@@ -23,6 +23,7 @@
 </div>
 <header>
   <button id="place" type="button" class="place" aria-haspopup="dialog"><span id="place-name">Easy Weather</span> <span aria-hidden="true">▾</span></button>
+  <div id="places" class="places" role="group" aria-label="Switch to"></div>
   <button id="units" type="button" class="units"></button>
 </header>
 <nav id="days" aria-label="Forecast days"></nav>
@@ -99,8 +100,12 @@
   <p id="sheet-note" class="note" hidden></p>
   <input id="search" type="search" placeholder="Search for a city" aria-label="Search for a city" autocomplete="off" enterkeyhint="search">
   <ul id="results"></ul>
-  <h3>Saved places</h3>
-  <ul id="saved"></ul>
+  <div class="sheet-switch" role="tablist" aria-label="Places to show">
+    <button id="tab-saved" type="button" role="tab" aria-controls="saved" aria-selected="true">Saved places</button>
+    <button id="tab-world" type="button" role="tab" aria-controls="world" aria-selected="false">World</button>
+  </div>
+  <ul id="saved" role="tabpanel" aria-labelledby="tab-saved"></ul>
+  <div id="world" role="tabpanel" aria-labelledby="tab-world" hidden></div>
 </section>
 <script type="module" src="app.js"></script>
 </body>
